@@ -53,6 +53,7 @@ $claudeArgs = @(
     "--allowedTools", "Read", "Glob", "Grep", "Write", "Edit", "WebSearch", "WebFetch",
     "--disallowedTools", "Bash", "PowerShell"
 )
+[Console]::OutputEncoding = [Text.Encoding]::UTF8   # sortie de Claude en UTF-8 (accents corrects dans le log)
 Push-Location $here
 try {
     & claude @claudeArgs *>&1 | Tee-Object -FilePath $log | Out-Null
