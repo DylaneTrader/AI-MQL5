@@ -4,7 +4,7 @@ agent: "mql5-expert"
 argument-hint: "Décrivez la fonctionnalité à ajouter (ex: trailing stop ATR, filtre RSI, alerte Telegram...)"
 ---
 
-Tu dois ajouter une fonctionnalité à l'Expert Advisor [ClaudeSignalEA.mq5](../ClaudeSignalEA.mq5).
+Tu dois ajouter une fonctionnalité à l'Expert Advisor [ClaudeSignalEA.mq5](../../ClaudeSignalEA/ClaudeSignalEA.mq5).
 
 ## Processus obligatoire
 
@@ -32,7 +32,7 @@ Procéder dans cet ordre :
 - Aucune clé API ou secret n'est codé en dur
 
 ### 4. Documentation
-Résumer les changements effectués dans [Updates.md](../Updates.md) avec :
+Résumer les changements effectués dans [Updates.md](../../ClaudeSignalEA/Updates.md) avec :
 - Nom de la fonctionnalité
 - Paramètres ajoutés
 - Fonctions créées/modifiées

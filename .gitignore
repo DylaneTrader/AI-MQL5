@@ -1,2 +1,9 @@
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
+
+# Sorties de compilation et de backtest
+*.ex5
+*.ex4
+*.log
+build/
+__pycache__/

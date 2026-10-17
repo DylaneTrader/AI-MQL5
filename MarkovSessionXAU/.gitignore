@@ -1,0 +1,6 @@
+# Sorties locales (compilation, runs de backtest bruts)
+build/
+*.ex5
+*.ex4
+*.log
+__pycache__/

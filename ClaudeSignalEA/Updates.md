@@ -275,3 +275,16 @@ F8. void LoadOpenTradesFromFile()
 ──────────────────────────────────────────────────────────────
 
   Lit g_Trad
+
+═══════════════════════════════════════════════════════════════
+HISTORIQUE — 2026-10-17 : v4.10 consolidée
+═══════════════════════════════════════════════════════════════
+
+Reprise du code de la copie de travail ClaudeAI_EA.mq5 (supprimée) avec :
+  - NoTradeFriday comparé à l'heure UTC (TimeGMT) sans ajouter GMTOffset
+  - Régime HMM "UNKNOWN" si la probabilité est sous HMM_MinProbTrend / HMM_MinProbRange
+  - Avertissements dans OnInit() : seuils de confiance, LotSize > MaxLotSize,
+    BarsCount < HMM_LookbackBars
+  - Heure de session normalisée dans [0,24), fin de New York à 22h30 UTC
+Réglages par défaut prudents conservés (H1, 5 trades/jour, perte max 3 %,
+spread max 30). Clé API vide par défaut : la saisir dans les paramètres de l'EA.

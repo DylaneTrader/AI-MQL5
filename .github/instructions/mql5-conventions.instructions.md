@@ -1,6 +1,6 @@
 ---
 description: "Use when writing, editing, or reviewing MQL5 Expert Advisor code. Covers naming conventions, variable prefixes, file I/O patterns, type safety, comment language, and trading calculation standards for MetaTrader 5."
-applyTo: "**/*.mq5"
+applyTo: "ClaudeSignalEA/**/*.mq5"
 ---
 
 # Conventions MQL5 — Expert Advisors MetaTrader 5

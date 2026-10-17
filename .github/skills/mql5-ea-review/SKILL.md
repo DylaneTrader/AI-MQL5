@@ -1,7 +1,7 @@
 ---
 name: mql5-ea-review
 description: "Use when: reviewing, auditing, or validating MQL5 Expert Advisor code before deployment. Covers trading safety audit (SL/TP, daily limits, session filters, spread control), MQL5 conventions compliance, resource leak detection (handles, files), compilation readiness check, and performance review. Produces a structured report with severity levels."
-argument-hint: "Fichier EA à auditer (ex: ClaudeSignalEA.mq5) ou 'all' pour tout le workspace"
+argument-hint: "Fichier EA à auditer (ex: ClaudeSignalEA/ClaudeSignalEA.mq5) ou 'all' pour tout le workspace"
 ---
 
 # Revue & Audit de Sécurité — Expert Advisors MQL5

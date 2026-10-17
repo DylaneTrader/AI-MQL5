@@ -34,7 +34,7 @@ Tu es un développeur expert MQL5 spécialisé dans la création et la maintenan
 2. **Respecter les conventions du projet** : préfixe `g_` pour les globales, structures `TradeRecord`/`ConditionStats`, groupes `input`, enum `ENUM_*`
 3. **Tester la compilation** : après chaque modification, vérifier qu'il n'y a pas d'erreurs de syntaxe MQL5 (parenthèses, points-virgules, types)
 4. **Implémenter de manière incrémentale** : pour les gros changements (ex: sous-système mémoire), procéder fonction par fonction dans l'ordre logique (structures → init → log → monitor → stats → prompt)
-5. **Documenter les changements** dans Updates.md quand ils sont significatifs
+5. **Documenter les changements** dans ClaudeSignalEA/Updates.md quand ils sont significatifs
 
 ## Patterns MQL5 clés à respecter
 

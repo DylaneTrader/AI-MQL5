@@ -1,13 +1,26 @@
-# ClaudeSignalEA — Conventions et instructions pour Claude Code
+# AI MQL5 — Conventions et instructions pour Claude Code
 
-## Projet
+## Organisation du dépôt
+
+| Dossier | Contenu |
+|---|---|
+| `ClaudeSignalEA/` | EA propulsé par l'API Claude (fichier principal `ClaudeSignalEA/ClaudeSignalEA.mq5`) |
+| `MarkovSessionXAU/` | EA SMC/ICT + Markov + HMM sur l'or, avec outils de backtest et recherche |
+| `docs/` | Documentation de référence (MT5 Exness, PyMT5, article sur les agents de trading IA) |
+
+`MarkovSessionXAU/` est une copie du dépôt Algo Forge cloné dans
+`MQL5\Shared Projects\claude_botMT5` du terminal Exness. Il suit ses propres conventions (préfixe `Inp`
+pour les inputs) décrites dans `MarkovSessionXAU/README.md` : les règles ci-dessous s'appliquent à
+`ClaudeSignalEA/`.
+
+## Projet ClaudeSignalEA
 
 Expert Advisor MetaTrader 5 (MQL5) propulsé par l'API Claude. Combine trois couches analytiques :
 1. **Claude AI** — Analyse OHLCV via API Anthropic (BUY/SELL/WAIT + confiance)
 2. **Stochastique** — Filtre de confirmation directionnel (surachat/survente, croisements %K/%D)
 3. **HMM (Hidden Markov Model)** — Détection de régime de marché (TREND, RANGE, VOLATILE)
 
-Fichier principal : `ClaudeSignalEA.mq5`
+Fichier principal : `ClaudeSignalEA/ClaudeSignalEA.mq5`
 
 ## Contraintes absolues
 
@@ -96,7 +109,7 @@ ArrayResize(arr, ArraySize(arr) - 1);
 6. **Logique métier** : nouvelles fonctions ou modification des existantes
 7. **Nettoyage** : libérer ressources dans `OnDeinit()` (`IndicatorRelease`, `FileClose`)
 8. **Panneau** : ajouter l'affichage dans `UpdatePanel()` si pertinent
-9. **Documentation** : résumer dans `Updates.md`
+9. **Documentation** : résumer dans `ClaudeSignalEA/Updates.md`
 
 ## Audit de sécurité trading (checklist rapide)
 
