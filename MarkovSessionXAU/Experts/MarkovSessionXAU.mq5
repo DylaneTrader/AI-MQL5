@@ -47,7 +47,7 @@
 //+------------------------------------------------------------------+
 #property copyright   "Copyright 2026, DylaneTrader"
 #property link        "https://forge.mql5.io/41810428/claude_botMT5"
-#property version     "1.30"
+#property version     "1.31"
 #property description "EA intraday XAUUSD / EURUSD / GBPUSD : setups SMC/ICT (MSS, FVG, OB, 7 confluences) et filtre par chaîne de Markov."
 #property description "Sortie au SL ou en fin de journée (défaut) ; autres modes : liquidité de session (v1.10), multiple du risque, plafond, stop suiveur."
 #property description "Fermeture forcée en fin de journée : aucune position gardée la nuit."
@@ -309,7 +309,7 @@ input bool   InpTradeWednesday       = true;  // Trader le mercredi
 input bool   InpTradeThursday        = true;  // Trader le jeudi
 input bool   InpTradeFriday          = true;  // Trader le vendredi
 input string InpNewsExclusionWindows = "";    // Fenêtres sans entrée "HH:MM-HH:MM,HH:MM-HH:MM"
-input int    InpAvoidUSDataMinutes   = 0;     // Pas d'entrée à +/- X min de 8h30 heure de New York (NFP, CPI, PCE ; 0 = non)
+input int    InpAvoidUSDataMinutes   = 10;    // Pas d'entrée à +/- X min de 8h30 heure de New York (NFP, CPI, PCE ; 0 = non)
 input bool   InpUSHolidayEarlyClose  = true;  // Jours fériés US : clôture anticipée de l'or
 input int    InpHolidayLastEntryHour = 14;    // Jours fériés US : plus aucune entrée à partir de (heure serveur)
 input int    InpHolidayCloseHour     = 16;    // Jours fériés US : fermeture forcée, heure (serveur)

@@ -7,3 +7,6 @@
 *.log
 build/
 __pycache__/
+
+# Cache de données téléchargées (étude CAC 40)
+etude_momentum_cac40/data/

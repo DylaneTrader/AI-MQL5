@@ -39,8 +39,8 @@ Expert Advisors MetaTrader 5 développés et backtestés avec Claude Code, versi
    Memorial Day, Juneteenth, 4 juillet, Labor Day, Thanksgiving, Black Friday, 24 décembre), il n'y a plus
    d'entrée après 14h et tout est fermé à 16h30.
    - **Annonces américaines (v1.30, `InpAvoidUSDataMinutes`) :** pas d'entrée, et ordre limite annulé, à ± X
-     minutes de 8h30 heure de New York (NFP, CPI, PCE), changements d'heure d'été et d'hiver compris. Désactivé par
-     défaut ; conseillé en réel (10 min) contre le spread et le slippage de ces minutes.
+     minutes de 8h30 heure de New York (NFP, CPI, PCE), changements d'heure d'été et d'hiver compris. 10 min par
+     défaut depuis la v1.31 (0 = désactivé), contre le spread et le slippage de ces minutes.
 4. **Régime HMM (v1.30, `InpHmmFilter`)** : un HMM à 3 états (calme, poussée haussière, poussée baissière),
    appris hors ligne sur 2022-2024 (`Experts/HmmParams.mqh`), est filtré à chaque bougie H1. Le régime est
    journalisé à chaque setup et affiché sur le panneau. Le filtre (calme, agité, poussée dans le sens du trade ou
@@ -81,6 +81,7 @@ même magic number. Sur EURUSD et GBPUSD, la stratégie SMC perd en 2022-2024 : 
 | `tools/research/setup_mining.py` | Recherche de configurations autour de la fenêtre de volatilité (M3, M5, M15, annonces) |
 | `tools/research/transformer_gold.py` | Transformer (attention) sur les séquences de bougies, comparé au gradient boosting |
 | `tools/research/sizing_study.py` | Règles de taille de position sur une même série de trades, avec bootstrap |
+| `tools/research/montecarlo_2027.py` | Monte Carlo 2027 : rendement sur compte personnel et réussite d'un challenge en 2 phases |
 | `tools/research/markov_edge.py` | Pouvoir prédictif du signal Markov, mesuré hors testeur |
 | `tools/research/verify_tp.py` | Vérification indépendante des TP de session posés pendant un backtest |
 | `reports/` | Résumés des backtests de chaque version et comptes rendus de recherche |
@@ -137,6 +138,7 @@ du 01/03/2022 au 09/10/2026. Le DD global est désactivé pour voir toute la cou
 | v1.10 | 200 | 31,5 % | 0,99 | −24 $ | 16 % | Setups SMC, risque 1 % : à l'équilibre, DD divisé par 4 |
 | v1.20 | 235 | 19,6 % | 1,15 | +237 $ | 12 % | Sans TP, risque 0,5 % : +0,14 R par trade, mais fragile (voir ci-dessous) |
 | v1.30 | 235 | 19,6 % | 1,15 | +237 $ | 12 % | Identique à la v1.20 par défaut ; options HMM, annonces, TP de liquidité |
+| v1.31 | 210 | 20,5 % | 1,26 | +375 $ | 9 % | Annonces de 8h30 New York évitées (± 10 min) ; seule variante sur 9 meilleure en apprentissage et en validation |
 
 Détail : [v1.00](reports/v1.00_baseline/summary.md), [v1.01](reports/v1.01_baseline/summary.md),
 [v1.10](reports/v1.10_baseline/summary.md), [v1.20](reports/v1.20_baseline/summary_2000.md). Avec un dépôt de
@@ -181,6 +183,10 @@ pas la direction de l'or.
 
 ### Historique des versions
 
+- **v1.31** : pas d'entrée à ± 10 min de 8h30 heure de New York par défaut (`InpAvoidUSDataMinutes = 10`).
+  Sur 2021-2026 : 255 trades, +0,19 R par trade, PF 1,24 (dépôt 100 000 $). Recherche : variantes apprentissage
+  2021-2024 / validation 2025-2026, Monte Carlo 2027 (compte personnel et challenge prop firm), voir
+  [le plan 2027](reports/2026-10-17_plan_2027.md).
 - **v1.30** : filtre de régime HMM (paramètres appris hors ligne, filtrage forward identique à Python) ; mode de
   TP « niveau de liquidité s'il existe, sinon aucun » ; évitement des annonces de 8h30 heure de New York (heure
   d'été comprise) ; outils de recherche (liquidité, HMM, configurations, Transformer). Réglages par défaut
