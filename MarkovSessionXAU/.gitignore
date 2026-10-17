@@ -4,3 +4,7 @@ build/
 *.ex4
 *.log
 __pycache__/
+
+# Analyste : rapports et journaux du compte réel (données privées)
+analyste/rapports/
+analyste/logs/

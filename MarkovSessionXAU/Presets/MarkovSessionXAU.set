@@ -101,3 +101,5 @@ InpCsvLogFileName=MarkovSessionXAU_{symbol}_trades.csv
 InpEnablePushOnEntry=false||false||0||true||N
 InpEnablePushOnExit=false||false||0||true||N
 InpEnablePushOnDD=true||false||0||true||N
+InpUseDirectives=false||false||0||true||N
+InpDirectivesFile=MarkovSessionXAU_directives.txt

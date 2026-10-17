@@ -81,6 +81,7 @@ même magic number. Sur EURUSD et GBPUSD, la stratégie SMC perd en 2022-2024 : 
 | `tools/research/setup_mining.py` | Recherche de configurations autour de la fenêtre de volatilité (M3, M5, M15, annonces) |
 | `tools/research/transformer_gold.py` | Transformer (attention) sur les séquences de bougies, comparé au gradient boosting |
 | `tools/research/sizing_study.py` | Règles de taille de position sur une même série de trades, avec bootstrap |
+| `analyste/` | Analyste Claude : directives du jour (matin) et journal (soir), voir son README |
 | `tools/research/montecarlo_2027.py` | Monte Carlo 2027 : rendement sur compte personnel et réussite d'un challenge en 2 phases |
 | `tools/research/markov_edge.py` | Pouvoir prédictif du signal Markov, mesuré hors testeur |
 | `tools/research/verify_tp.py` | Vérification indépendante des TP de session posés pendant un backtest |
@@ -183,6 +184,10 @@ pas la direction de l'or.
 
 ### Historique des versions
 
+- **v1.40** : directives du jour de l'analyste Claude (`InpUseDirectives`, fichier dans `Common\Files`) : arrêt
+  des entrées, risque réduit, fenêtre d'annonces élargie, plafond de trades, fenêtres sans entrée. Elles ne peuvent
+  que rendre l'EA plus prudent. Dossier [`analyste/`](analyste/README.md) : consignes, lancement non interactif de
+  Claude Code et tâches planifiées. Désactivé par défaut : résultats identiques à la v1.31.
 - **v1.31** : pas d'entrée à ± 10 min de 8h30 heure de New York par défaut (`InpAvoidUSDataMinutes = 10`).
   Sur 2021-2026 : 255 trades, +0,19 R par trade, PF 1,24 (dépôt 100 000 $). Recherche : variantes apprentissage
   2021-2024 / validation 2025-2026, Monte Carlo 2027 (compte personnel et challenge prop firm), voir

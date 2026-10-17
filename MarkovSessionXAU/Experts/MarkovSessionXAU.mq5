@@ -47,7 +47,7 @@
 //+------------------------------------------------------------------+
 #property copyright   "Copyright 2026, DylaneTrader"
 #property link        "https://forge.mql5.io/41810428/claude_botMT5"
-#property version     "1.31"
+#property version     "1.40"
 #property description "EA intraday XAUUSD / EURUSD / GBPUSD : setups SMC/ICT (MSS, FVG, OB, 7 confluences) et filtre par chaîne de Markov."
 #property description "Sortie au SL ou en fin de journée (défaut) ; autres modes : liquidité de session (v1.10), multiple du risque, plafond, stop suiveur."
 #property description "Fermeture forcée en fin de journée : aucune position gardée la nuit."
@@ -58,7 +58,7 @@
 #include "HmmParams.mqh"   // HMM de régime appris hors ligne (tools/research/export_hmm.py)
 
 #define EA_NAME    "MarkovSessionXAU"
-#define EA_VERSION "1.30"
+#define EA_VERSION "1.40"
 
 // États élémentaires de la chaîne
 #define MK_DOWN 0
@@ -346,6 +346,13 @@ input bool   InpEnablePushOnExit  = false;                         // Notificati
 input bool   InpEnablePushOnDD    = true;                          // Notification push si limite DD
 
 //+------------------------------------------------------------------+
+//| 10. DIRECTIVES DE L'ANALYSTE (Claude)                             |
+//+------------------------------------------------------------------+
+input group "=== 10. Directives de l'analyste ==="
+input bool   InpUseDirectives  = false;                              // Lire les directives du jour (elles ne peuvent que réduire le risque)
+input string InpDirectivesFile = "MarkovSessionXAU_directives.txt";  // Fichier dans Terminal\Common\Files
+
+//+------------------------------------------------------------------+
 //| Structures                                                        |
 //+------------------------------------------------------------------+
 struct MarkovResult
@@ -456,6 +463,13 @@ double   g_PeakEquity        = 0;
 bool     g_DailyBlocked      = false;
 bool     g_GlobalBlocked     = false;
 int      g_TradesToday       = 0;
+// Directives du jour de l'analyste (InpUseDirectives) : plus prudentes que les inputs, jamais moins
+bool     g_DirTrading        = true;   // nouvelles entrées autorisées aujourd'hui
+double   g_DirRiskFactor     = 1.0;    // multiplicateur du risque par trade, dans [0 ; 1]
+int      g_DirNewsMinutes    = 0;      // fenêtre autour de 8h30 New York (min), retenue si > InpAvoidUSDataMinutes
+int      g_DirMaxTrades      = 0;      // plafond de trades du jour (0 = aucun plafond supplémentaire)
+string   g_DirWindows        = "";     // fenêtres sans entrée supplémentaires "HH:MM-HH:MM,..."
+string   g_DirSummary        = "";     // résumé des directives appliquées (journal)
 int      g_LogHandle         = INVALID_HANDLE;
 bool     g_Display           = true;
 string   g_Prefix            = "MkXAU_";
@@ -586,6 +600,7 @@ int OnInit()
    g_TodayStart = 0;
    UpdateDayTracker();
    g_PeakEquity = AccountInfoDouble(ACCOUNT_EQUITY);
+   LoadDirectives();
 
    // 7. Affichage (désactivé en backtest non visuel pour la vitesse)
    g_Display = !(MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_VISUAL_MODE));
@@ -645,6 +660,7 @@ void OnTick()
    if(!IsNewBar(InpTfLower, g_LastBarTime))
       return;
 
+   LoadDirectives();   // relu à chaque bougie : l'analyste peut resserrer les règles en cours de journée
    bool canTrade = IsTradingAllowed() && IsSpreadAcceptable() && IsCapitalSafe() && IsDailyTradeLimitOk();
    if(InpStrategy == STRAT_SMC)
       OnNewBarSmc(canTrade);
@@ -836,6 +852,11 @@ bool IsValidHour(const int h)
 //! Valide tous les paramètres ; affiche chaque erreur trouvée
 bool ValidateInputs()
 {
+   if(InpUseDirectives && StringLen(InpDirectivesFile) == 0)
+   {
+      Print("Erreur : InpDirectivesFile doit être renseigné si InpUseDirectives = true");
+      return(false);
+   }
    bool ok = true;
 
    if(InpMarkovOrder < 1 || InpMarkovOrder > 3)        { Print("Erreur : InpMarkovOrder doit être compris entre 1 et 3"); ok = false; }
@@ -2584,7 +2605,10 @@ bool CanOpenTrade(const int signal)
 
 bool IsDailyTradeLimitOk()
 {
-   return(InpMaxTradesPerDay <= 0 || g_TradesToday < InpMaxTradesPerDay);
+   int limit = InpMaxTradesPerDay;
+   if(g_DirMaxTrades > 0 && (limit <= 0 || g_DirMaxTrades < limit))
+      limit = g_DirMaxTrades;
+   return(limit <= 0 || g_TradesToday < limit);
 }
 
 double NormalizeLotDown(const double lot)
@@ -2603,9 +2627,10 @@ double NormalizeLotDown(const double lot)
 double CurrentRiskPercent()
 {
    if(InpDDRiskThreshold <= 0.0 || g_PeakEquity <= 0.0)
-      return(InpRiskPercent);
+      return(InpRiskPercent * g_DirRiskFactor);
    double dd = (g_PeakEquity - AccountInfoDouble(ACCOUNT_EQUITY)) / g_PeakEquity * 100.0;
-   return((dd >= InpDDRiskThreshold) ? InpRiskPercent * InpDDRiskFactor : InpRiskPercent);
+   double risk = (dd >= InpDDRiskThreshold) ? InpRiskPercent * InpDDRiskFactor : InpRiskPercent;
+   return(risk * g_DirRiskFactor);
 }
 
 //! Taille de lot selon le mode configuré
@@ -3043,6 +3068,73 @@ void ApplyTrailingStop()
 //| === FILTRES ===                                                   |
 //+------------------------------------------------------------------+
 
+//! Directives du jour écrites par l'analyste (Claude) dans Terminal\Common\Files, format "clé = valeur" :
+//!   date = 2026.10.19        jour de validité (heure serveur) ; un fichier d'un autre jour est ignoré
+//!   trading = 0              0 = aucune nouvelle entrée aujourd'hui
+//!   risk_factor = 0.5        multiplicateur du risque, ramené dans [0 ; 1]
+//!   news_minutes = 30        fenêtre autour de 8h30 New York, retenue si plus large que l'input
+//!   max_trades = 2           plafond de trades du jour, retenu s'il est plus bas que l'input
+//!   no_entry = 13:00-15:00   fenêtres sans entrée en plus de InpNewsExclusionWindows
+//! Les directives ne peuvent que rendre l'EA plus prudent : stops, sorties et limites de DD ne changent pas.
+void LoadDirectives()
+{
+   bool   trading = true;
+   double factor  = 1.0;
+   int    news = 0, maxTrades = 0;
+   string windows = "", status = "aucune directive";
+
+   if(InpUseDirectives)
+   {
+      int h = FileOpen(InpDirectivesFile, FILE_READ | FILE_TXT | FILE_ANSI | FILE_COMMON | FILE_SHARE_READ | FILE_SHARE_WRITE);
+      if(h == INVALID_HANDLE)
+         status = "fichier de directives absent";
+      else
+      {
+         string today = TimeToString(TimeCurrent(), TIME_DATE), date = "";
+         bool   tr = true;
+         double fa = 1.0;
+         int    ne = 0, mt = 0;
+         string wi = "";
+         while(!FileIsEnding(h))
+         {
+            string line = FileReadString(h);
+            int hash = StringFind(line, "#");
+            if(hash >= 0)
+               line = StringSubstr(line, 0, hash);
+            int eq = StringFind(line, "=");
+            if(eq < 0)
+               continue;
+            string key = StringSubstr(line, 0, eq), val = StringSubstr(line, eq + 1);
+            StringTrimLeft(key); StringTrimRight(key); StringToLower(key);
+            StringTrimLeft(val); StringTrimRight(val);
+            if(key == "date")              { date = val; StringReplace(date, "-", "."); }
+            else if(key == "trading")      tr = (StringToInteger(val) != 0);
+            else if(key == "risk_factor")  fa = MathMax(0.0, MathMin(1.0, StringToDouble(val)));
+            else if(key == "news_minutes") ne = (int)MathMax(0, MathMin(120, StringToInteger(val)));
+            else if(key == "max_trades")   mt = (int)MathMax(0, StringToInteger(val));
+            else if(key == "no_entry")     { wi = val; StringReplace(wi, " ", ""); }
+         }
+         FileClose(h);
+         if(date != today)
+            status = "directives périmées (" + (date == "" ? "sans date" : date) + ")";
+         else
+         {
+            trading = tr; factor = fa; news = ne; maxTrades = mt; windows = wi;
+            status = StringFormat("directives du %s : entrées %s, risque x%.2f, annonces ±%d min, max %d trades, fenêtres %s",
+                                  date, trading ? "oui" : "non", factor, MathMax(news, InpAvoidUSDataMinutes),
+                                  maxTrades, windows == "" ? "-" : windows);
+         }
+      }
+   }
+   g_DirTrading = trading; g_DirRiskFactor = factor; g_DirNewsMinutes = news;
+   g_DirMaxTrades = maxTrades; g_DirWindows = windows;
+   if(InpUseDirectives && status != g_DirSummary)
+   {
+      Print("Analyste : ", status);
+      g_DirSummary = status;
+   }
+}
+
 //! Jour et plage horaire autorisent-ils une nouvelle entrée ?
 bool IsTradingAllowed()
 {
@@ -3057,12 +3149,14 @@ bool IsTradingAllowed()
       case 5: if(!InpTradeFriday)    return(false); break;
       default: return(false);   // samedi, dimanche
    }
+   if(!g_DirTrading)
+      return(false);
    if(dt.hour < InpEntryStartHour || dt.hour >= EntryEndHour(dt))
       return(false);
    int nowMin = dt.hour * 60 + dt.min;
    if(InpEnableForceClose && nowMin >= DayCloseMinutes(dt))
       return(false);
-   if(IsInExcludedWindow(nowMin))
+   if(IsInExcludedWindow(nowMin) || IsInWindowList(g_DirWindows, nowMin))
       return(false);
    if(NearUSDataRelease(TimeCurrent()))
       return(false);
@@ -3097,7 +3191,8 @@ bool IsUSDaylightTime(const datetime utc)
 //! Spread, slippage et retournements brutaux y sont fréquents.
 bool NearUSDataRelease(const datetime serverTime)
 {
-   if(InpAvoidUSDataMinutes <= 0)
+   int minutes = MathMax(InpAvoidUSDataMinutes, g_DirNewsMinutes);
+   if(minutes <= 0)
       return(false);
    datetime utc = serverTime - InpServerGMTOffset * 3600;
    MqlDateTime d;
@@ -3106,7 +3201,7 @@ bool NearUSDataRelease(const datetime serverTime)
       return(false);
    int release = IsUSDaylightTime(utc) ? 12 * 60 + 30 : 13 * 60 + 30;   // 8h30 heure de New York, en UTC
    int nowMin  = d.hour * 60 + d.min;
-   return(MathAbs(nowMin - release) <= InpAvoidUSDataMinutes);
+   return(MathAbs(nowMin - release) <= minutes);
 }
 
 //! Jour de clôture anticipée de l'or (jours fériés US du CME) : MLK, Presidents Day, Memorial Day,
@@ -3165,10 +3260,16 @@ int ParseHHMM(const string s)
 //! Fenêtres d'exclusion (annonces économiques), format "HH:MM-HH:MM,HH:MM-HH:MM"
 bool IsInExcludedWindow(const int nowMin)
 {
-   if(StringLen(InpNewsExclusionWindows) == 0)
+   return(IsInWindowList(InpNewsExclusionWindows, nowMin));
+}
+
+//! L'heure (minutes depuis minuit) tombe-t-elle dans une des fenêtres "HH:MM-HH:MM,HH:MM-HH:MM" ?
+bool IsInWindowList(const string list, const int nowMin)
+{
+   if(StringLen(list) == 0)
       return(false);
    string windows[];
-   int n = StringSplit(InpNewsExclusionWindows, ',', windows);
+   int n = StringSplit(list, ',', windows);
    for(int i = 0; i < n; i++)
    {
       string parts[];
