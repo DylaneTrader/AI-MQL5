@@ -25,6 +25,7 @@
 #property indicator_chart_window
 #property indicator_buffers 0
 #property indicator_plots   0
+#property tester_everytick_calculate   // testeur : calcul à chaque tick, comme sur un graphique (banc d'essai)
 
 #define MSX_INDICATOR
 #include "..\Experts\MarkovSessionXAU.mq5"
@@ -289,6 +290,8 @@ double LossAtStop(const double dist, const double lot)
 //! Décalage de l'heure serveur par rapport à UTC (heures entières), d'après l'horloge du serveur et du PC
 int ServerOffsetHours()
 {
+   if(MQLInfoInteger(MQL_TESTER))
+      return(InpServerGMTOffset);   // testeur : l'heure GMT y est simulée, le décalage ne peut pas être mesuré
    return((int)MathRound((double)(TimeTradeServer() - TimeGMT()) / 3600.0));
 }
 

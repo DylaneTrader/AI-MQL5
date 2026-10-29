@@ -1,0 +1,2712 @@
+{
+ "data": {
+  "first": "2021-01-03",
+  "last": "2026-10-29",
+  "sessions": 4266,
+  "usable": 4029,
+  "by_type": {
+   "Asie": 1336,
+   "Londres": 1354,
+   "New York": 1339
+  },
+  "incomplete": 189,
+  "weekend_transitions": 272
+ },
+ "sessions_table": [
+  {
+   "type": "Asie",
+   "n": 1336,
+   "bars_median": 538,
+   "range_median": 13.71,
+   "range_scale": 0.9,
+   "dH_median": 0.58,
+   "dL_median": 0.71,
+   "gapped_open_pct": 5.5
+  },
+  {
+   "type": "Londres",
+   "n": 1354,
+   "bars_median": 300,
+   "range_median": 12.7,
+   "range_scale": 0.91,
+   "dH_median": 0.44,
+   "dL_median": 0.5,
+   "gapped_open_pct": 0.3
+  },
+  {
+   "type": "New York",
+   "n": 1339,
+   "bars_median": 538,
+   "range_median": 24.22,
+   "range_scale": 0.91,
+   "dH_median": 0.19,
+   "dL_median": 0.24,
+   "gapped_open_pct": 0.2
+  }
+ ],
+ "by_year": {
+  "2021": {
+   "n": 322,
+   "range_usd": 9.632,
+   "p_I": 0.214,
+   "p_H": 0.326,
+   "p_L": 0.301,
+   "p_B": 0.158
+  },
+  "2022": {
+   "n": 766,
+   "range_usd": 12.006,
+   "p_I": 0.195,
+   "p_H": 0.322,
+   "p_L": 0.333,
+   "p_B": 0.15
+  },
+  "2023": {
+   "n": 765,
+   "range_usd": 10.218,
+   "p_I": 0.208,
+   "p_H": 0.312,
+   "p_L": 0.303,
+   "p_B": 0.176
+  },
+  "2024": {
+   "n": 771,
+   "range_usd": 14.908,
+   "p_I": 0.214,
+   "p_H": 0.359,
+   "p_L": 0.272,
+   "p_B": 0.154
+  },
+  "2025": {
+   "n": 770,
+   "range_usd": 26.402,
+   "p_I": 0.184,
+   "p_H": 0.422,
+   "p_L": 0.271,
+   "p_B": 0.122
+  },
+  "2026": {
+   "n": 635,
+   "range_usd": 51.534,
+   "p_I": 0.205,
+   "p_H": 0.329,
+   "p_L": 0.313,
+   "p_B": 0.153
+  }
+ },
+ "example": {
+  "date": "2026-06-30",
+  "states": [
+   "bas seul",
+   "haut seul",
+   "les deux"
+  ]
+ },
+ "four_state": {
+  "Asie": {
+   "n": 1336,
+   "marg": {
+    "I": {
+     "obs": 38.2,
+     "null": 34.3,
+     "z": 3.6,
+     "ci": [
+      35.6,
+      40.8
+     ],
+     "n": 1336
+    },
+    "H": {
+     "obs": 33.1,
+     "null": 34.9,
+     "z": -1.8,
+     "ci": [
+      30.6,
+      35.7
+     ],
+     "n": 1336
+    },
+    "L": {
+     "obs": 25.3,
+     "null": 25.4,
+     "z": -0.1,
+     "ci": [
+      23.0,
+      27.7
+     ],
+     "n": 1336
+    },
+    "B": {
+     "obs": 3.4,
+     "null": 5.5,
+     "z": -3.5,
+     "ci": [
+      2.6,
+      4.6
+     ],
+     "n": 1336
+    }
+   },
+   "takeH": {
+    "obs": 36.5,
+    "null": 40.4,
+    "z": -3.7
+   },
+   "takeL": {
+    "obs": 28.7,
+    "null": 30.8,
+    "z": -2.0
+   },
+   "trans": {
+    "I": {
+     "n": 34,
+     "I": {
+      "obs": 23.5,
+      "null": 20.1,
+      "z": 0.6
+     },
+     "H": {
+      "obs": 26.5,
+      "null": 37.9,
+      "z": -1.5
+     },
+     "L": {
+      "obs": 32.4,
+      "null": 24.7,
+      "z": 1.1
+     },
+     "B": {
+      "obs": 17.6,
+      "null": 17.2,
+      "z": 0.1
+     },
+     "takeH": {
+      "obs": 44.1,
+      "null": 55.1,
+      "z": -1.5
+     },
+     "takeL": {
+      "obs": 50.0,
+      "null": 42.0,
+      "z": 1.1
+     }
+    },
+    "H": {
+     "n": 423,
+     "I": {
+      "obs": 32.2,
+      "null": 29.5,
+      "z": 1.4
+     },
+     "H": {
+      "obs": 46.3,
+      "null": 48.5,
+      "z": -1.1
+     },
+     "L": {
+      "obs": 17.0,
+      "null": 15.9,
+      "z": 0.8
+     },
+     "B": {
+      "obs": 4.5,
+      "null": 6.2,
+      "z": -1.5
+     },
+     "takeH": {
+      "obs": 50.8,
+      "null": 54.6,
+      "z": -1.9
+     },
+     "takeL": {
+      "obs": 21.5,
+      "null": 22.1,
+      "z": -0.3
+     }
+    },
+    "L": {
+     "n": 411,
+     "I": {
+      "obs": 38.7,
+      "null": 35.2,
+      "z": 1.7
+     },
+     "H": {
+      "obs": 25.1,
+      "null": 24.2,
+      "z": 0.5
+     },
+     "L": {
+      "obs": 33.8,
+      "null": 34.8,
+      "z": -0.5
+     },
+     "B": {
+      "obs": 2.4,
+      "null": 5.8,
+      "z": -3.1
+     },
+     "takeH": {
+      "obs": 27.5,
+      "null": 30.0,
+      "z": -1.4
+     },
+     "takeL": {
+      "obs": 36.3,
+      "null": 40.6,
+      "z": -2.1
+     }
+    },
+    "B": {
+     "n": 468,
+     "I": {
+      "obs": 44.2,
+      "null": 38.8,
+      "z": 2.9
+     },
+     "H": {
+      "obs": 28.6,
+      "null": 31.9,
+      "z": -2.0
+     },
+     "L": {
+      "obs": 24.8,
+      "null": 25.7,
+      "z": -0.6
+     },
+     "B": {
+      "obs": 2.4,
+      "null": 3.6,
+      "z": -1.6
+     },
+     "takeH": {
+      "obs": 31.0,
+      "null": 35.5,
+      "z": -2.7
+     },
+     "takeL": {
+      "obs": 27.1,
+      "null": 29.3,
+      "z": -1.3
+     }
+    }
+   },
+   "counts": [
+    [
+     8,
+     9,
+     11,
+     6
+    ],
+    [
+     136,
+     196,
+     72,
+     19
+    ],
+    [
+     159,
+     103,
+     139,
+     10
+    ],
+    [
+     207,
+     134,
+     116,
+     11
+    ]
+   ],
+   "chi2": 92.2,
+   "chi2_p": 5.776789667583714e-16,
+   "cramer_v": 0.152,
+   "resid_anova_H_p": 0.5842863976688141,
+   "resid_anova_L_p": 0.17193763174440116
+  },
+  "Londres": {
+   "n": 1354,
+   "marg": {
+    "I": {
+     "obs": 19.9,
+     "null": 21.7,
+     "z": -1.9,
+     "ci": [
+      17.9,
+      22.2
+     ],
+     "n": 1354
+    },
+    "H": {
+     "obs": 39.6,
+     "null": 36.9,
+     "z": 2.4,
+     "ci": [
+      37.0,
+      42.2
+     ],
+     "n": 1354
+    },
+    "L": {
+     "obs": 33.5,
+     "null": 31.1,
+     "z": 2.2,
+     "ci": [
+      31.0,
+      36.0
+     ],
+     "n": 1354
+    },
+    "B": {
+     "obs": 7.0,
+     "null": 10.2,
+     "z": -4.1,
+     "ci": [
+      5.8,
+      8.5
+     ],
+     "n": 1354
+    }
+   },
+   "takeH": {
+    "obs": 46.6,
+    "null": 47.1,
+    "z": -0.5
+   },
+   "takeL": {
+    "obs": 40.5,
+    "null": 41.3,
+    "z": -0.8
+   },
+   "trans": {
+    "I": {
+     "n": 511,
+     "I": {
+      "obs": 12.9,
+      "null": 13.7,
+      "z": -0.6
+     },
+     "H": {
+      "obs": 39.3,
+      "null": 37.7,
+      "z": 0.9
+     },
+     "L": {
+      "obs": 36.6,
+      "null": 33.5,
+      "z": 1.7
+     },
+     "B": {
+      "obs": 11.2,
+      "null": 15.1,
+      "z": -2.6
+     },
+     "takeH": {
+      "obs": 50.5,
+      "null": 52.8,
+      "z": -1.2
+     },
+     "takeL": {
+      "obs": 47.7,
+      "null": 48.6,
+      "z": -0.5
+     }
+    },
+    "H": {
+     "n": 444,
+     "I": {
+      "obs": 24.5,
+      "null": 25.0,
+      "z": -0.3
+     },
+     "H": {
+      "obs": 46.6,
+      "null": 43.9,
+      "z": 1.4
+     },
+     "L": {
+      "obs": 24.5,
+      "null": 23.3,
+      "z": 0.8
+     },
+     "B": {
+      "obs": 4.3,
+      "null": 7.8,
+      "z": -3.0
+     },
+     "takeH": {
+      "obs": 50.9,
+      "null": 51.7,
+      "z": -0.4
+     },
+     "takeL": {
+      "obs": 28.8,
+      "null": 31.1,
+      "z": -1.3
+     }
+    },
+    "L": {
+     "n": 344,
+     "I": {
+      "obs": 20.9,
+      "null": 27.7,
+      "z": -3.2
+     },
+     "H": {
+      "obs": 33.1,
+      "null": 27.4,
+      "z": 2.9
+     },
+     "L": {
+      "obs": 40.4,
+      "null": 37.7,
+      "z": 1.2
+     },
+     "B": {
+      "obs": 5.5,
+      "null": 7.2,
+      "z": -1.3
+     },
+     "takeH": {
+      "obs": 38.7,
+      "null": 34.6,
+      "z": 1.9
+     },
+     "takeL": {
+      "obs": 45.9,
+      "null": 44.9,
+      "z": 0.5
+     }
+    },
+    "B": {
+     "n": 55,
+     "I": {
+      "obs": 41.8,
+      "null": 33.2,
+      "z": 1.5
+     },
+     "H": {
+      "obs": 25.5,
+      "null": 32.7,
+      "z": -1.6
+     },
+     "L": {
+      "obs": 32.7,
+      "null": 31.6,
+      "z": 0.2
+     },
+     "B": {
+      "obs": 0.0,
+      "null": 2.5,
+      "z": -1.2
+     },
+     "takeH": {
+      "obs": 25.5,
+      "null": 35.2,
+      "z": -2.0
+     },
+     "takeL": {
+      "obs": 32.7,
+      "null": 34.1,
+      "z": -0.3
+     }
+    }
+   },
+   "counts": [
+    [
+     66,
+     201,
+     187,
+     57
+    ],
+    [
+     109,
+     207,
+     109,
+     19
+    ],
+    [
+     72,
+     114,
+     139,
+     19
+    ],
+    [
+     23,
+     14,
+     18,
+     0
+    ]
+   ],
+   "chi2": 81.9,
+   "chi2_p": 6.879734207726931e-14,
+   "cramer_v": 0.142,
+   "resid_anova_H_p": 0.05074961108503205,
+   "resid_anova_L_p": 0.7150034001718144
+  },
+  "New York": {
+   "n": 1339,
+   "marg": {
+    "I": {
+     "obs": 2.5,
+     "null": 3.3,
+     "z": -1.8,
+     "ci": [
+      1.8,
+      3.5
+     ],
+     "n": 1339
+    },
+    "H": {
+     "obs": 31.7,
+     "null": 29.9,
+     "z": 1.5,
+     "ci": [
+      29.2,
+      34.2
+     ],
+     "n": 1339
+    },
+    "L": {
+     "obs": 30.7,
+     "null": 28.3,
+     "z": 2.1,
+     "ci": [
+      28.3,
+      33.2
+     ],
+     "n": 1339
+    },
+    "B": {
+     "obs": 35.1,
+     "null": 38.4,
+     "z": -2.7,
+     "ci": [
+      32.6,
+      37.7
+     ],
+     "n": 1339
+    }
+   },
+   "takeH": {
+    "obs": 66.8,
+    "null": 68.3,
+    "z": -1.4
+   },
+   "takeL": {
+    "obs": 65.8,
+    "null": 66.7,
+    "z": -0.8
+   },
+   "trans": {
+    "I": {
+     "n": 261,
+     "I": {
+      "obs": 0.4,
+      "null": 1.8,
+      "z": -1.9
+     },
+     "H": {
+      "obs": 28.7,
+      "null": 27.2,
+      "z": 0.6
+     },
+     "L": {
+      "obs": 25.7,
+      "null": 23.7,
+      "z": 0.8
+     },
+     "B": {
+      "obs": 45.2,
+      "null": 47.3,
+      "z": -0.7
+     },
+     "takeH": {
+      "obs": 73.9,
+      "null": 74.5,
+      "z": -0.2
+     },
+     "takeL": {
+      "obs": 70.9,
+      "null": 71.0,
+      "z": -0.0
+     }
+    },
+    "H": {
+     "n": 534,
+     "I": {
+      "obs": 3.4,
+      "null": 2.9,
+      "z": 0.7
+     },
+     "H": {
+      "obs": 36.0,
+      "null": 35.4,
+      "z": 0.3
+     },
+     "L": {
+      "obs": 23.8,
+      "null": 22.5,
+      "z": 0.8
+     },
+     "B": {
+      "obs": 36.9,
+      "null": 39.3,
+      "z": -1.2
+     },
+     "takeH": {
+      "obs": 72.8,
+      "null": 74.7,
+      "z": -1.1
+     },
+     "takeL": {
+      "obs": 60.7,
+      "null": 61.7,
+      "z": -0.6
+     }
+    },
+    "L": {
+     "n": 451,
+     "I": {
+      "obs": 2.9,
+      "null": 4.3,
+      "z": -1.7
+     },
+     "H": {
+      "obs": 27.7,
+      "null": 23.8,
+      "z": 2.1
+     },
+     "L": {
+      "obs": 41.5,
+      "null": 37.9,
+      "z": 1.8
+     },
+     "B": {
+      "obs": 27.9,
+      "null": 34.0,
+      "z": -2.9
+     },
+     "takeH": {
+      "obs": 55.7,
+      "null": 57.8,
+      "z": -1.1
+     },
+     "takeL": {
+      "obs": 69.4,
+      "null": 71.9,
+      "z": -1.3
+     }
+    },
+    "B": {
+     "n": 93,
+     "I": {
+      "obs": 2.2,
+      "null": 5.5,
+      "z": -1.6
+     },
+     "H": {
+      "obs": 34.4,
+      "null": 36.2,
+      "z": -0.4
+     },
+     "L": {
+      "obs": 32.3,
+      "null": 28.9,
+      "z": 0.8
+     },
+     "B": {
+      "obs": 31.2,
+      "null": 29.4,
+      "z": 0.4
+     },
+     "takeH": {
+      "obs": 65.6,
+      "null": 65.6,
+      "z": -0.0
+     },
+     "takeL": {
+      "obs": 63.4,
+      "null": 58.2,
+      "z": 1.2
+     }
+    }
+   },
+   "counts": [
+    [
+     1,
+     75,
+     67,
+     118
+    ],
+    [
+     18,
+     192,
+     127,
+     197
+    ],
+    [
+     13,
+     125,
+     187,
+     126
+    ],
+    [
+     2,
+     32,
+     30,
+     29
+    ]
+   ],
+   "chi2": 55.4,
+   "chi2_p": 1.0182780933094336e-08,
+   "cramer_v": 0.117,
+   "resid_anova_H_p": 0.9399751150095433,
+   "resid_anova_L_p": 0.47869584891851236
+  }
+ },
+ "stability": {
+  "Asie": {
+   "train": [
+    [
+     46.7,
+     6.7,
+     33.3,
+     13.3
+    ],
+    [
+     44.0,
+     39.9,
+     15.5,
+     0.6
+    ],
+    [
+     46.8,
+     24.9,
+     26.8,
+     1.5
+    ],
+    [
+     47.1,
+     24.4,
+     27.6,
+     0.9
+    ]
+   ],
+   "test": [
+    [
+     5.3,
+     42.1,
+     31.6,
+     21.1
+    ],
+    [
+     24.3,
+     50.6,
+     18.0,
+     7.1
+    ],
+    [
+     30.6,
+     25.2,
+     40.8,
+     3.4
+    ],
+    [
+     41.6,
+     32.5,
+     22.2,
+     3.7
+    ]
+   ],
+   "max_abs_diff": 41.4,
+   "excess_train": [
+    [
+     15.0,
+     -22.4,
+     4.2,
+     3.2
+    ],
+    [
+     3.3,
+     -3.7,
+     2.3,
+     -1.9
+    ],
+    [
+     7.4,
+     3.1,
+     -8.4,
+     -2.1
+    ],
+    [
+     2.7,
+     -2.8,
+     0.9,
+     -0.8
+    ]
+   ],
+   "excess_test": [
+    [
+     -5.7,
+     -2.8,
+     10.3,
+     -1.7
+    ],
+    [
+     2.2,
+     -1.1,
+     0.4,
+     -1.5
+    ],
+    [
+     -0.4,
+     -1.4,
+     6.4,
+     -4.7
+    ],
+    [
+     7.9,
+     -3.6,
+     -2.5,
+     -1.7
+    ]
+   ],
+   "excess_sign_agree": 10,
+   "excess_corr": 0.02,
+   "n_train": 613,
+   "n_test": 723
+  },
+  "Londres": {
+   "train": [
+    [
+     10.9,
+     36.6,
+     37.3,
+     15.1
+    ],
+    [
+     15.4,
+     49.7,
+     28.6,
+     6.3
+    ],
+    [
+     12.5,
+     34.9,
+     44.1,
+     8.6
+    ],
+    [
+     15.4,
+     30.8,
+     53.8,
+     0.0
+    ]
+   ],
+   "test": [
+    [
+     15.4,
+     42.7,
+     35.7,
+     6.2
+    ],
+    [
+     30.5,
+     44.6,
+     21.9,
+     3.0
+    ],
+    [
+     27.6,
+     31.8,
+     37.5,
+     3.1
+    ],
+    [
+     50.0,
+     23.8,
+     26.2,
+     0.0
+    ]
+   ],
+   "max_abs_diff": 34.6,
+   "excess_train": [
+    [
+     0.4,
+     0.3,
+     1.9,
+     -2.6
+    ],
+    [
+     -3.1,
+     4.4,
+     2.7,
+     -4.0
+    ],
+    [
+     -7.8,
+     7.3,
+     2.0,
+     -1.5
+    ],
+    [
+     -9.9,
+     0.4,
+     13.9,
+     -4.4
+    ]
+   ],
+   "excess_test": [
+    [
+     -2.2,
+     3.3,
+     4.6,
+     -5.6
+    ],
+    [
+     1.3,
+     1.6,
+     0.3,
+     -3.2
+    ],
+    [
+     -5.9,
+     4.4,
+     3.3,
+     -1.8
+    ],
+    [
+     14.3,
+     -9.6,
+     -2.8,
+     -1.9
+    ]
+   ],
+   "excess_sign_agree": 11,
+   "excess_corr": -0.1,
+   "n_train": 624,
+   "n_test": 730
+  },
+  "New York": {
+   "train": [
+    [
+     0.0,
+     19.7,
+     22.4,
+     57.9
+    ],
+    [
+     1.6,
+     29.7,
+     28.5,
+     40.2
+    ],
+    [
+     3.9,
+     25.0,
+     43.0,
+     28.1
+    ],
+    [
+     3.0,
+     36.4,
+     31.8,
+     28.8
+    ]
+   ],
+   "test": [
+    [
+     0.5,
+     32.4,
+     27.0,
+     40.0
+    ],
+    [
+     4.9,
+     41.3,
+     19.8,
+     34.0
+    ],
+    [
+     1.8,
+     30.5,
+     39.9,
+     27.8
+    ],
+    [
+     0.0,
+     29.6,
+     33.3,
+     37.0
+    ]
+   ],
+   "max_abs_diff": 17.9,
+   "excess_train": [
+    [
+     -1.0,
+     -5.2,
+     2.4,
+     3.8
+    ],
+    [
+     -1.1,
+     -3.5,
+     5.1,
+     -0.5
+    ],
+    [
+     0.1,
+     2.3,
+     5.0,
+     -7.4
+    ],
+    [
+     -1.7,
+     0.6,
+     2.3,
+     -1.2
+    ]
+   ],
+   "excess_test": [
+    [
+     -1.6,
+     4.3,
+     1.8,
+     -4.4
+    ],
+    [
+     1.8,
+     4.1,
+     -1.9,
+     -4.0
+    ],
+    [
+     -3.0,
+     5.6,
+     2.1,
+     -4.7
+    ],
+    [
+     -7.5,
+     -7.9,
+     6.2,
+     9.2
+    ]
+   ],
+   "excess_sign_agree": 8,
+   "excess_corr": 0.04,
+   "n_train": 616,
+   "n_test": 723
+  }
+ },
+ "yearly_vs_null": {
+  "Asie": {
+   "2021": {
+    "n": 105,
+    "takeH": [
+     32.4,
+     35.5,
+     -0.8
+    ],
+    "takeL": [
+     17.1,
+     27.2,
+     -2.8
+    ],
+    "both": [
+     1.0,
+     3.4,
+     -1.4
+    ],
+    "excess_any": -10.7
+   },
+   "2022": {
+    "n": 254,
+    "takeH": [
+     29.9,
+     34.2,
+     -1.8
+    ],
+    "takeL": [
+     28.7,
+     28.1,
+     0.3
+    ],
+    "both": [
+     2.4,
+     2.8,
+     -0.4
+    ],
+    "excess_any": -3.2
+   },
+   "2023": {
+    "n": 254,
+    "takeH": [
+     28.3,
+     30.0,
+     -0.7
+    ],
+    "takeL": [
+     25.6,
+     29.8,
+     -1.9
+    ],
+    "both": [
+     0.4,
+     2.4,
+     -2.2
+    ],
+    "excess_any": -3.8
+   },
+   "2024": {
+    "n": 256,
+    "takeH": [
+     34.0,
+     37.9,
+     -1.6
+    ],
+    "takeL": [
+     25.0,
+     27.8,
+     -1.2
+    ],
+    "both": [
+     2.0,
+     4.4,
+     -2.0
+    ],
+    "excess_any": -4.3
+   },
+   "2025": {
+    "n": 256,
+    "takeH": [
+     49.2,
+     51.7,
+     -1.1
+    ],
+    "takeL": [
+     30.5,
+     30.6,
+     -0.0
+    ],
+    "both": [
+     5.5,
+     8.0,
+     -1.6
+    ],
+    "excess_any": -0.1
+   },
+   "2026": {
+    "n": 211,
+    "takeH": [
+     44.1,
+     51.8,
+     -2.9
+    ],
+    "takeL": [
+     40.8,
+     41.1,
+     -0.1
+    ],
+    "both": [
+     9.0,
+     11.6,
+     -1.3
+    ],
+    "excess_any": -5.5
+   }
+  },
+  "Londres": {
+   "2021": {
+    "n": 109,
+    "takeH": [
+     49.5,
+     52.0,
+     -0.6
+    ],
+    "takeL": [
+     49.5,
+     46.3,
+     0.8
+    ],
+    "both": [
+     11.0,
+     12.9,
+     -0.6
+    ],
+    "excess_any": 2.7
+   },
+   "2022": {
+    "n": 258,
+    "takeH": [
+     49.6,
+     51.7,
+     -0.8
+    ],
+    "takeL": [
+     50.8,
+     51.4,
+     -0.2
+    ],
+    "both": [
+     11.6,
+     16.1,
+     -2.1
+    ],
+    "excess_any": 1.8
+   },
+   "2023": {
+    "n": 257,
+    "takeH": [
+     51.8,
+     47.7,
+     1.6
+    ],
+    "takeL": [
+     43.6,
+     45.2,
+     -0.6
+    ],
+    "both": [
+     9.7,
+     11.1,
+     -0.8
+    ],
+    "excess_any": 3.9
+   },
+   "2024": {
+    "n": 259,
+    "takeH": [
+     49.4,
+     50.2,
+     -0.3
+    ],
+    "takeL": [
+     38.6,
+     39.4,
+     -0.3
+    ],
+    "both": [
+     6.6,
+     10.2,
+     -2.1
+    ],
+    "excess_any": 2.1
+   },
+   "2025": {
+    "n": 258,
+    "takeH": [
+     45.3,
+     42.8,
+     1.0
+    ],
+    "takeL": [
+     31.8,
+     33.8,
+     -0.8
+    ],
+    "both": [
+     3.5,
+     6.3,
+     -2.0
+    ],
+    "excess_any": 3.3
+   },
+   "2026": {
+    "n": 213,
+    "takeH": [
+     33.3,
+     39.9,
+     -2.5
+    ],
+    "takeL": [
+     32.4,
+     33.4,
+     -0.4
+    ],
+    "both": [
+     0.9,
+     5.1,
+     -3.0
+    ],
+    "excess_any": -3.4
+   }
+  },
+  "New York": {
+   "2021": {
+    "n": 108,
+    "takeH": [
+     63.0,
+     70.6,
+     -2.0
+    ],
+    "takeL": [
+     70.4,
+     68.7,
+     0.4
+    ],
+    "both": [
+     35.2,
+     41.2,
+     -1.4
+    ],
+    "excess_any": 0.1
+   },
+   "2022": {
+    "n": 254,
+    "takeH": [
+     62.2,
+     64.0,
+     -0.7
+    ],
+    "takeL": [
+     65.4,
+     65.5,
+     -0.1
+    ],
+    "both": [
+     31.1,
+     34.0,
+     -1.0
+    ],
+    "excess_any": 1.0
+   },
+   "2023": {
+    "n": 254,
+    "takeH": [
+     66.5,
+     70.6,
+     -1.6
+    ],
+    "takeL": [
+     74.8,
+     70.9,
+     1.5
+    ],
+    "both": [
+     42.9,
+     43.8,
+     -0.3
+    ],
+    "excess_any": 0.7
+   },
+   "2024": {
+    "n": 256,
+    "takeH": [
+     70.7,
+     70.5,
+     0.1
+    ],
+    "takeL": [
+     64.5,
+     67.2,
+     -1.1
+    ],
+    "both": [
+     37.9,
+     40.0,
+     -0.7
+    ],
+    "excess_any": -0.4
+   },
+   "2025": {
+    "n": 256,
+    "takeH": [
+     68.8,
+     66.9,
+     0.7
+    ],
+    "takeL": [
+     55.9,
+     61.5,
+     -2.1
+    ],
+    "both": [
+     27.7,
+     33.2,
+     -2.0
+    ],
+    "excess_any": 1.7
+   },
+   "2026": {
+    "n": 211,
+    "takeH": [
+     67.3,
+     68.6,
+     -0.5
+    ],
+    "takeL": [
+     66.8,
+     67.8,
+     -0.4
+    ],
+    "both": [
+     36.0,
+     39.9,
+     -1.2
+    ],
+    "excess_any": 1.6
+   }
+  }
+ },
+ "distance": {
+  "Asie": {
+   "bins": [
+    "déjà au-delà",
+    "0-0,1",
+    "0,1-0,25",
+    "0,25-0,5",
+    "0,5-0,75",
+    "0,75-1",
+    "1-1,5",
+    "1,5-2",
+    "2-3",
+    "> 3"
+   ],
+   "n": [
+    73,
+    124,
+    300,
+    556,
+    446,
+    352,
+    426,
+    164,
+    154,
+    77
+   ],
+   "obs": [
+    100.0,
+    83.9,
+    72.7,
+    51.4,
+    25.8,
+    13.6,
+    5.6,
+    1.8,
+    0.6,
+    0.0
+   ],
+   "null": [
+    100.0,
+    92.0,
+    76.2,
+    53.5,
+    31.4,
+    16.7,
+    7.7,
+    2.7,
+    0.7,
+    0.2
+   ],
+   "brownian": [
+    100.0,
+    94.0,
+    79.2,
+    57.2,
+    34.7,
+    18.8,
+    6.0,
+    0.8,
+    0.0,
+    0.0
+   ],
+   "sigma_close": 0.66
+  },
+  "Londres": {
+   "bins": [
+    "déjà au-delà",
+    "0-0,1",
+    "0,1-0,25",
+    "0,25-0,5",
+    "0,5-0,75",
+    "0,75-1",
+    "1-1,5",
+    "1,5-2",
+    "2-3",
+    "> 3"
+   ],
+   "n": [
+    4,
+    222,
+    511,
+    699,
+    489,
+    297,
+    322,
+    83,
+    60,
+    21
+   ],
+   "obs": [
+    100.0,
+    92.3,
+    75.9,
+    49.8,
+    32.5,
+    17.8,
+    6.2,
+    1.2,
+    1.7,
+    0.0
+   ],
+   "null": [
+    100.0,
+    92.5,
+    76.3,
+    53.1,
+    30.7,
+    16.7,
+    7.8,
+    2.7,
+    1.0,
+    0.3
+   ],
+   "brownian": [
+    100.0,
+    94.2,
+    79.8,
+    58.3,
+    36.1,
+    20.1,
+    6.8,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "sigma_close": 0.68
+  },
+  "New York": {
+   "bins": [
+    "déjà au-delà",
+    "0-0,1",
+    "0,1-0,25",
+    "0,25-0,5",
+    "0,5-0,75",
+    "0,75-1",
+    "1-1,5",
+    "1,5-2",
+    "2-3",
+    "> 3"
+   ],
+   "n": [
+    3,
+    552,
+    976,
+    815,
+    235,
+    60,
+    27,
+    5,
+    5,
+    0
+   ],
+   "obs": [
+    100.0,
+    91.7,
+    74.8,
+    53.3,
+    34.0,
+    26.7,
+    18.5,
+    0.0,
+    20.0,
+    null
+   ],
+   "null": [
+    100.0,
+    92.8,
+    77.4,
+    55.1,
+    32.1,
+    17.6,
+    8.5,
+    3.0,
+    1.2,
+    null
+   ],
+   "brownian": [
+    100.0,
+    94.3,
+    80.2,
+    59.1,
+    37.1,
+    21.0,
+    7.4,
+    1.2,
+    0.0,
+    0.0
+   ],
+   "sigma_close": 0.7
+  }
+ },
+ "order": {
+  "Asie": {
+   "both_n": 46,
+   "high_first_obs": 47.8,
+   "high_first_null": 54.5,
+   "low_first_then_high_obs": 6.6,
+   "low_first_then_high_null": 9.0,
+   "n_low_first": 362,
+   "high_first_then_low_obs": 4.7,
+   "high_first_then_low_null": 7.4,
+   "n_high_first": 464,
+   "median_minutes_high": 151,
+   "median_minutes_low": 180,
+   "taken_first_hour_pct": 31.4,
+   "z_low_then_high": -1.7,
+   "z_high_then_low": -2.3
+  },
+  "Londres": {
+   "both_n": 95,
+   "high_first_obs": 50.5,
+   "high_first_null": 41.6,
+   "low_first_then_high_obs": 9.4,
+   "low_first_then_high_null": 13.0,
+   "n_low_first": 500,
+   "high_first_then_low_obs": 8.2,
+   "high_first_then_low_null": 12.0,
+   "n_high_first": 584,
+   "median_minutes_high": 52,
+   "median_minutes_low": 60,
+   "taken_first_hour_pct": 55.3,
+   "z_low_then_high": -2.5,
+   "z_high_then_low": -3.0
+  },
+  "New York": {
+   "both_n": 470,
+   "high_first_obs": 54.3,
+   "high_first_null": 55.6,
+   "low_first_then_high_obs": 33.8,
+   "low_first_then_high_null": 37.1,
+   "n_low_first": 621,
+   "high_first_then_low_obs": 37.6,
+   "high_first_then_low_null": 41.0,
+   "n_high_first": 679,
+   "median_minutes_high": 60,
+   "median_minutes_low": 76,
+   "taken_first_hour_pct": 52.5,
+   "z_low_then_high": -1.8,
+   "z_high_then_low": -1.9
+  }
+ },
+ "after_take": {
+  "Asie": {
+   "after_low_obs": 0.065,
+   "after_low_null": 0.051,
+   "after_low_t": 0.47,
+   "n_low": 365,
+   "after_high_obs": -0.084,
+   "after_high_null": -0.018,
+   "after_high_t": -2.25,
+   "n_high": 434
+  },
+  "Londres": {
+   "after_low_obs": 0.004,
+   "after_low_null": 0.024,
+   "after_low_t": -0.72,
+   "n_low": 546,
+   "after_high_obs": -0.028,
+   "after_high_null": -0.016,
+   "after_high_t": -0.62,
+   "n_high": 629
+  },
+  "New York": {
+   "after_low_obs": -0.006,
+   "after_low_null": 0.004,
+   "after_low_t": -0.47,
+   "n_low": 880,
+   "after_high_obs": -0.04,
+   "after_high_null": -0.02,
+   "after_high_t": -0.96,
+   "n_high": 892
+  }
+ },
+ "pools": {
+  "n_pools": 15280,
+  "n_sessions": 3963,
+  "untaken_per_session": 3.86,
+  "take": {
+   "Asie": {
+    "Asie bas": {
+     "n": 484,
+     "untaken_at_open_pct": null,
+     "obs": 11.6,
+     "null": 12.8,
+     "z": -1.0,
+     "d_median": 1.36
+    },
+    "Asie haut": {
+     "n": 416,
+     "untaken_at_open_pct": null,
+     "obs": 10.6,
+     "null": 16.3,
+     "z": -3.9,
+     "d_median": 1.27
+    },
+    "Londres bas": {
+     "n": 454,
+     "untaken_at_open_pct": null,
+     "obs": 13.0,
+     "null": 15.2,
+     "z": -1.6,
+     "d_median": 1.24
+    },
+    "Londres haut": {
+     "n": 443,
+     "untaken_at_open_pct": null,
+     "obs": 17.4,
+     "null": 20.6,
+     "z": -2.1,
+     "d_median": 1.11
+    },
+    "New York bas": {
+     "n": 1326,
+     "untaken_at_open_pct": null,
+     "obs": 28.9,
+     "null": 30.9,
+     "z": -1.9,
+     "d_median": 0.71
+    },
+    "New York haut": {
+     "n": 1326,
+     "untaken_at_open_pct": null,
+     "obs": 36.3,
+     "null": 40.3,
+     "z": -3.9,
+     "d_median": 0.59
+    }
+   },
+   "Londres": {
+    "Asie bas": {
+     "n": 1326,
+     "untaken_at_open_pct": null,
+     "obs": 40.5,
+     "null": 41.4,
+     "z": -0.9,
+     "d_median": 0.5
+    },
+    "Asie haut": {
+     "n": 1326,
+     "untaken_at_open_pct": null,
+     "obs": 46.8,
+     "null": 47.2,
+     "z": -0.3,
+     "d_median": 0.44
+    },
+    "Londres bas": {
+     "n": 395,
+     "untaken_at_open_pct": null,
+     "obs": 7.6,
+     "null": 8.7,
+     "z": -0.9,
+     "d_median": 1.77
+    },
+    "Londres haut": {
+     "n": 366,
+     "untaken_at_open_pct": null,
+     "obs": 6.6,
+     "null": 10.4,
+     "z": -2.8,
+     "d_median": 1.46
+    },
+    "New York bas": {
+     "n": 943,
+     "untaken_at_open_pct": null,
+     "obs": 13.4,
+     "null": 14.0,
+     "z": -0.6,
+     "d_median": 1.31
+    },
+    "New York haut": {
+     "n": 845,
+     "untaken_at_open_pct": null,
+     "obs": 12.4,
+     "null": 17.2,
+     "z": -4.4,
+     "d_median": 1.14
+    }
+   },
+   "New York": {
+    "Asie bas": {
+     "n": 778,
+     "untaken_at_open_pct": null,
+     "obs": 38.7,
+     "null": 40.1,
+     "z": -0.9,
+     "d_median": 0.52
+    },
+    "Asie haut": {
+     "n": 694,
+     "untaken_at_open_pct": null,
+     "obs": 40.8,
+     "null": 43.0,
+     "z": -1.3,
+     "d_median": 0.45
+    },
+    "Londres bas": {
+     "n": 1311,
+     "untaken_at_open_pct": null,
+     "obs": 65.6,
+     "null": 66.6,
+     "z": -0.8,
+     "d_median": 0.24
+    },
+    "Londres haut": {
+     "n": 1311,
+     "untaken_at_open_pct": null,
+     "obs": 67.0,
+     "null": 68.4,
+     "z": -1.2,
+     "d_median": 0.19
+    },
+    "New York bas": {
+     "n": 806,
+     "untaken_at_open_pct": null,
+     "obs": 24.2,
+     "null": 25.9,
+     "z": -1.3,
+     "d_median": 0.81
+    },
+    "New York haut": {
+     "n": 730,
+     "untaken_at_open_pct": null,
+     "obs": 31.0,
+     "null": 30.5,
+     "z": 0.3,
+     "d_median": 0.65
+    }
+   }
+  },
+  "first": {
+   "Asie": {
+    "Asie bas": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "Asie haut": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "Londres bas": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "Londres haut": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "New York bas": {
+     "obs": 27.2,
+     "null": 27.8
+    },
+    "New York haut": {
+     "obs": 34.5,
+     "null": 37.8
+    },
+    "aucun": {
+     "obs": 38.3,
+     "null": 34.3
+    }
+   },
+   "Londres": {
+    "Asie bas": {
+     "obs": 37.0,
+     "null": 36.3
+    },
+    "Asie haut": {
+     "obs": 43.3,
+     "null": 42.0
+    },
+    "Londres bas": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "Londres haut": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "New York bas": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "New York haut": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "aucun": {
+     "obs": 19.8,
+     "null": 21.7
+    }
+   },
+   "New York": {
+    "Asie bas": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "Asie haut": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "Londres bas": {
+     "obs": 46.1,
+     "null": 45.2
+    },
+    "Londres haut": {
+     "obs": 51.4,
+     "null": 51.4
+    },
+    "New York bas": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "New York haut": {
+     "obs": 0.0,
+     "null": 0.0
+    },
+    "aucun": {
+     "obs": 2.5,
+     "null": 3.4
+    }
+   }
+  },
+  "nearest_first": {
+   "Asie": {
+    "obs": 83.1,
+    "null": 83.1,
+    "z": 0.0,
+    "n": 818
+   },
+   "Londres": {
+    "obs": 79.9,
+    "null": 80.8,
+    "z": -0.8,
+    "n": 1064
+   },
+   "New York": {
+    "obs": 74.6,
+    "null": 75.2,
+    "z": -0.5,
+    "n": 1278
+   }
+  },
+  "by_distance": {
+   "bins": [
+    "déjà au-delà",
+    "0-0,25",
+    "0,25-0,5",
+    "0,5-1",
+    "1-1,5",
+    "1,5-2",
+    "2-3",
+    "3-5",
+    "> 5"
+   ],
+   "n": [
+    89,
+    3139,
+    3258,
+    3991,
+    2225,
+    1072,
+    975,
+    457,
+    74
+   ],
+   "obs": [
+    100.0,
+    78.7,
+    50.3,
+    23.0,
+    5.8,
+    2.4,
+    0.8,
+    1.1,
+    0.0
+   ],
+   "null": [
+    100.0,
+    81.3,
+    53.0,
+    24.9,
+    7.6,
+    2.7,
+    0.8,
+    0.2,
+    0.1
+   ]
+  }
+ },
+ "six_chain": {
+  "Asie": {
+   "rows": {
+    "Asie bas": {
+     "n": 150,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 22.0,
+      "New York bas": 34.0,
+      "aucun": 44.0
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 19.2,
+      "New York bas": 38.7,
+      "aucun": 42.1
+     }
+    },
+    "Asie haut": {
+     "n": 132,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 55.3,
+      "New York bas": 12.9,
+      "aucun": 31.8
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 57.5,
+      "New York bas": 14.2,
+      "aucun": 28.4
+     }
+    },
+    "Londres bas": {
+     "n": 364,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 25.8,
+      "New York bas": 35.2,
+      "aucun": 39.0
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 30.1,
+      "New York bas": 37.2,
+      "aucun": 32.7
+     }
+    },
+    "Londres haut": {
+     "n": 327,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 45.3,
+      "New York bas": 22.0,
+      "aucun": 32.7
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 49.2,
+      "New York bas": 19.5,
+      "aucun": 31.3
+     }
+    },
+    "New York bas": {
+     "n": 127,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 12.6,
+      "New York bas": 40.9,
+      "aucun": 46.5
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 14.6,
+      "New York bas": 40.8,
+      "aucun": 44.7
+     }
+    },
+    "New York haut": {
+     "n": 165,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 44.2,
+      "New York bas": 11.5,
+      "aucun": 44.2
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 49.4,
+      "New York bas": 13.9,
+      "aucun": 36.6
+     }
+    },
+    "aucun": {
+     "n": 33,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 33.3,
+      "New York bas": 42.4,
+      "aucun": 24.2
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 47.9,
+      "New York bas": 31.4,
+      "aucun": 20.7
+     }
+    }
+   },
+   "same_side_obs": 67.7,
+   "same_side_null": 68.3,
+   "same_side_z": -0.6,
+   "n": 776
+  },
+  "Londres": {
+   "rows": {
+    "Asie bas": {
+     "n": 45,
+     "obs": {
+      "Asie haut": 20.0,
+      "Asie bas": 40.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 40.0
+     },
+     "null": {
+      "Asie haut": 23.3,
+      "Asie bas": 42.0,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 34.7
+     }
+    },
+    "Asie haut": {
+     "n": 34,
+     "obs": {
+      "Asie haut": 64.7,
+      "Asie bas": 17.6,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 17.6
+     },
+     "null": {
+      "Asie haut": 59.1,
+      "Asie bas": 13.9,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 26.9
+     }
+    },
+    "Londres bas": {
+     "n": 31,
+     "obs": {
+      "Asie haut": 12.9,
+      "Asie bas": 61.3,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 25.8
+     },
+     "null": {
+      "Asie haut": 18.6,
+      "Asie bas": 56.7,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 24.6
+     }
+    },
+    "Londres haut": {
+     "n": 52,
+     "obs": {
+      "Asie haut": 61.5,
+      "Asie bas": 13.5,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 25.0
+     },
+     "null": {
+      "Asie haut": 58.3,
+      "Asie bas": 19.7,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 22.1
+     }
+    },
+    "New York bas": {
+     "n": 282,
+     "obs": {
+      "Asie haut": 36.9,
+      "Asie bas": 44.3,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 18.8
+     },
+     "null": {
+      "Asie haut": 30.9,
+      "Asie bas": 41.2,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 27.8
+     }
+    },
+    "New York haut": {
+     "n": 374,
+     "obs": {
+      "Asie haut": 45.5,
+      "Asie bas": 27.8,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 26.7
+     },
+     "null": {
+      "Asie haut": 46.7,
+      "Asie bas": 27.6,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 25.7
+     }
+    },
+    "aucun": {
+     "n": 508,
+     "obs": {
+      "Asie haut": 45.9,
+      "Asie bas": 41.5,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 12.6
+     },
+     "null": {
+      "Asie haut": 45.1,
+      "Asie bas": 41.4,
+      "Londres haut": 0.0,
+      "Londres bas": 0.0,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 13.5
+     }
+    }
+   },
+   "same_side_obs": 62.3,
+   "same_side_null": 62.8,
+   "same_side_z": -0.4,
+   "n": 620
+  },
+  "New York": {
+   "rows": {
+    "Asie bas": {
+     "n": 366,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 39.6,
+      "Londres bas": 58.2,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 2.2
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 40.7,
+      "Londres bas": 55.7,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 3.5
+     }
+    },
+    "Asie haut": {
+     "n": 467,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 60.8,
+      "Londres bas": 36.6,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 2.6
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 59.2,
+      "Londres bas": 37.8,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 3.1
+     }
+    },
+    "Londres bas": {
+     "n": 23,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 65.2,
+      "Londres bas": 34.8,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 0.0
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 42.6,
+      "Londres bas": 48.3,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 9.1
+     }
+    },
+    "Londres haut": {
+     "n": 21,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 52.4,
+      "Londres bas": 42.9,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 4.8
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 62.1,
+      "Londres bas": 34.6,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 3.2
+     }
+    },
+    "New York bas": {
+     "n": 97,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 32.0,
+      "Londres bas": 61.9,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 6.2
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 34.5,
+      "Londres bas": 59.4,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 6.2
+     }
+    },
+    "New York haut": {
+     "n": 84,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 61.9,
+      "Londres bas": 32.1,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 6.0
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 65.5,
+      "Londres bas": 29.9,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 4.6
+     }
+    },
+    "aucun": {
+     "n": 253,
+     "obs": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 53.8,
+      "Londres bas": 45.8,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 0.4
+     },
+     "null": {
+      "Asie haut": 0.0,
+      "Asie bas": 0.0,
+      "Londres haut": 54.4,
+      "Londres bas": 43.8,
+      "New York haut": 0.0,
+      "New York bas": 0.0,
+      "aucun": 1.8
+     }
+    }
+   },
+   "same_side_obs": 61.2,
+   "same_side_null": 60.5,
+   "same_side_z": 0.6,
+   "n": 1026
+  }
+ },
+ "pools_ladder": {
+  "Asie 1->2": {
+   "n": 334,
+   "obs": 54.5,
+   "null": 59.7,
+   "z": -2.3
+  },
+  "Asie 2->3": {
+   "n": 75,
+   "obs": 37.3,
+   "null": 48.8,
+   "z": -2.3
+  },
+  "Londres 1->2": {
+   "n": 798,
+   "obs": 31.8,
+   "null": 35.0,
+   "z": -2.4
+  },
+  "Londres 2->3": {
+   "n": 75,
+   "obs": 40.0,
+   "null": 50.7,
+   "z": -2.2
+  },
+  "New York 1->2": {
+   "n": 1296,
+   "obs": 61.0,
+   "null": 62.3,
+   "z": -1.2
+  },
+  "New York 2->3": {
+   "n": 405,
+   "obs": 52.8,
+   "null": 51.7,
+   "z": 0.5
+  }
+ },
+ "pools_first_is_prev_session": {
+  "Asie": 100.0,
+  "Londres": 100.0,
+  "New York": 100.0
+ },
+ "prediction": {
+  "period": [
+   "2022-07-19",
+   "2026-10-28"
+  ],
+  "n": 3291,
+  "H": {
+   "ea": {
+    "brier": 0.2285,
+    "logloss": 0.6494,
+    "auc": 0.669
+   },
+   "base": {
+    "brier": 0.2328,
+    "logloss": 0.6581,
+    "auc": 0.646
+   },
+   "null": {
+    "brier": 0.1625,
+    "logloss": 0.4882,
+    "auc": 0.842
+   }
+  },
+  "L": {
+   "ea": {
+    "brier": 0.2207,
+    "logloss": 0.6332,
+    "auc": 0.687
+   },
+   "base": {
+    "brier": 0.2225,
+    "logloss": 0.637,
+    "auc": 0.675
+   },
+   "null": {
+    "brier": 0.1625,
+    "logloss": 0.4897,
+    "auc": 0.84
+   }
+  },
+  "logit": {
+   "H": {
+    "coef_x": 0.903,
+    "lr_stat": 15.3,
+    "lr_df": 11,
+    "lr_p": 0.16876947242104165,
+    "test_logloss_distance": 0.4806,
+    "test_logloss_distance_state": 0.4858,
+    "n_train": 1115,
+    "n_test": 2176
+   },
+   "L": {
+    "coef_x": 0.991,
+    "lr_stat": 18.2,
+    "lr_df": 11,
+    "lr_p": 0.07639848289263838,
+    "test_logloss_distance": 0.4897,
+    "test_logloss_distance_state": 0.5034,
+    "n_train": 1115,
+    "n_test": 2176
+   }
+  }
+ },
+ "trading": {
+  "nearest_target": {
+   "Asie": {
+    "n": 1274,
+    "obs": -0.028,
+    "null": 0.001,
+    "t": -2.23,
+    "win_obs": 60.6,
+    "2021-2023": {
+     "n": 590,
+     "obs": -0.01,
+     "null": -0.002,
+     "t": -0.47
+    },
+    "2024-2026": {
+     "n": 684,
+     "obs": -0.044,
+     "null": 0.003,
+     "t": -2.45
+    }
+   },
+   "Londres": {
+    "n": 1326,
+    "obs": -0.011,
+    "null": -0.001,
+    "t": -0.66,
+    "win_obs": 69.8,
+    "2021-2023": {
+     "n": 607,
+     "obs": -0.022,
+     "null": -0.0,
+     "t": -0.95
+    },
+    "2024-2026": {
+     "n": 719,
+     "obs": -0.001,
+     "null": -0.002,
+     "t": 0.05
+    }
+   },
+   "New York": {
+    "n": 1310,
+    "obs": -0.001,
+    "null": 0.001,
+    "t": -0.1,
+    "win_obs": 73.2,
+    "2021-2023": {
+     "n": 599,
+     "obs": 0.001,
+     "null": 0.004,
+     "t": -0.09
+    },
+    "2024-2026": {
+     "n": 711,
+     "obs": -0.003,
+     "null": -0.002,
+     "t": -0.06
+    }
+   }
+  },
+  "ea_direction": {
+   "Asie": {
+    "n_long": 474,
+    "n_short": 144,
+    "mean_ret_all": 0.072,
+    "mean_ret_long": 0.102,
+    "mean_ret_short_leg": 0.048,
+    "mean_ret_signal": 0.089,
+    "t": 3.25,
+    "mean_ret_signal_detrended": 0.051,
+    "t_detrended": 1.86,
+    "corr_diff_ret": 0.064
+   },
+   "Londres": {
+    "n_long": 503,
+    "n_short": 117,
+    "mean_ret_all": 0.036,
+    "mean_ret_long": 0.025,
+    "mean_ret_short_leg": -0.095,
+    "mean_ret_signal": 0.003,
+    "t": 0.1,
+    "mean_ret_signal_detrended": -0.02,
+    "t_detrended": -0.75,
+    "corr_diff_ret": -0.026
+   },
+   "New York": {
+    "n_long": 315,
+    "n_short": 286,
+    "mean_ret_all": 0.011,
+    "mean_ret_long": 0.019,
+    "mean_ret_short_leg": 0.001,
+    "mean_ret_signal": 0.01,
+    "t": 0.35,
+    "mean_ret_signal_detrended": 0.009,
+    "t_detrended": 0.33,
+    "corr_diff_ret": -0.004
+   }
+  }
+ }
+}

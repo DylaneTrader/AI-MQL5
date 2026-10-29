@@ -105,6 +105,9 @@ setups de l'EA sans jamais passer d'ordre : c'est le trader qui place l'ordre li
 | `Indicators/MarkovSessionXAU_Signal.mq5` | Version indicateur : setups de l'EA affichés, sans ordre |
 | `tools/indicator_presets.py` | Presets de l'indicateur pour des serveurs en UTC+0, UTC+2, UTC+3 |
 | `analyste/` | Analyste Claude : directives du jour (matin) et journal (soir), voir son README |
+| `tools/research/session_chain_study.py` | Chaîne de sessions et probabilité de prise de la liquidité, contre un modèle nul de même géométrie |
+| `tools/research/build_session_doc.js` | Rapport Word de cette étude (bibliothèque npm docx) |
+| `tools/tester/SignalHarness.mq5` | Banc d'essai de l'indicateur dans le testeur (aucun ordre) |
 | `tools/research/montecarlo_2027.py` | Monte Carlo 2027 : rendement sur compte personnel et réussite d'un challenge en 2 phases |
 | `tools/research/markov_edge.py` | Pouvoir prédictif du signal Markov, mesuré hors testeur |
 | `tools/research/verify_tp.py` | Vérification indépendante des TP de session posés pendant un backtest |
@@ -167,6 +170,17 @@ du 01/03/2022 au 09/10/2026. Le DD global est désactivé pour voir toute la cou
 Détail : [v1.00](reports/v1.00_baseline/summary.md), [v1.01](reports/v1.01_baseline/summary.md),
 [v1.10](reports/v1.10_baseline/summary.md), [v1.20](reports/v1.20_baseline/summary_2000.md). Avec un dépôt de
 100 000 $, sans effet du lot minimum : 249 trades, PF 1,18, +17,7 %, DD 14 % ([détail](reports/v1.20_baseline/summary.md)).
+
+**Chaîne de sessions et liquidité** ([rapport Word, 29/10/2026](reports/etude_chaine_sessions/Etude_chaine_sessions_XAUUSD.docx)) :
+
+- Une session a 4 états vis-à-vis de la précédente (dedans, haut seul, bas seul, les deux). Les 6 niveaux de
+  liquidité (haut et bas des 3 dernières sessions) sont emboîtés : le premier pris est toujours celui de la session
+  précédente.
+- La mémoire apparente de la chaîne vient de la géométrie : une fois la distance aux niveaux connue, l'état précédent
+  n'apporte rien (prévision hors échantillon : AUC 0,84 pour la distance contre 0,67 pour la chaîne de l'EA).
+- Les niveaux retiennent un peu le prix (prises moins fréquentes que le hasard, surtout en Asie) ; le « Judas
+  swing » est moins fréquent que le hasard ; viser le niveau le plus proche n'a pas d'espérance positive.
+  Filtre MKF_SESSIONS : à laisser désactivé.
 
 **Fenêtre de volatilité de New York, liquidité, HMM, unités de temps, annonces**
 ([compte rendu du 11/10/2026 (4)](reports/2026-10-11_fenetre_ny.md)) :
