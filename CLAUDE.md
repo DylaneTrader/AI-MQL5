@@ -6,6 +6,7 @@
 |---|---|
 | `ClaudeSignalEA/` | EA propulsé par l'API Claude (fichier principal `ClaudeSignalEA/ClaudeSignalEA.mq5`) |
 | `MarkovSessionXAU/` | EA SMC/ICT + Markov + HMM sur l'or, avec outils de backtest et recherche |
+| `SRZones/` | Indicateur de zones de supports / résistances (installé dans `MQL5\Indicators\SRZones\` des terminaux Exness et FundedNext), étude de tenue des zones |
 | `docs/` | Documentation de référence (MT5 Exness, PyMT5, article sur les agents de trading IA) |
 
 `MarkovSessionXAU/` est une copie du dépôt Algo Forge cloné dans
