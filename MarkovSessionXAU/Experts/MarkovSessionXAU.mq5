@@ -45,6 +45,7 @@
 //|    (HmmParams.mqh), filtré à chaque bougie H1 : calme, poussée   |
 //|    haussière, poussée baissière.                                 |
 //+------------------------------------------------------------------+
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
 #property copyright   "Copyright 2026, DylaneTrader"
 #property link        "https://forge.mql5.io/41810428/claude_botMT5"
 #property version     "1.40"
@@ -55,6 +56,7 @@
 
 #include <Trade\Trade.mqh>
 #include <Trade\PositionInfo.mqh>
+#endif // MSX_INDICATOR
 #include "HmmParams.mqh"   // HMM de régime appris hors ligne (tools/research/export_hmm.py)
 
 #define EA_NAME    "MarkovSessionXAU"
@@ -448,8 +450,10 @@ struct SweepEvent
 //+------------------------------------------------------------------+
 //| Variables globales                                                |
 //+------------------------------------------------------------------+
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
 CTrade         g_Trade;
 CPositionInfo  g_Position;
+#endif // MSX_INDICATOR
 
 ENUM_ACCOUNT_MARGIN_MODE g_MarginMode;
 bool     g_IsGold            = true;    // or (clôture anticipée des jours fériés US, réglages auto en points)
@@ -544,6 +548,7 @@ datetime g_HmmLastBar = 0;            // dernière bougie H1 intégrée (heure d
 double   g_HmmInv[12];                // inverses des covariances [k * 4 + i * 2 + j]
 double   g_HmmLogNorm[HMM_STATES];    // -ln(2 pi) - 0,5 ln det(covariance)
 
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
 //+------------------------------------------------------------------+
 //| Initialisation                                                    |
 //+------------------------------------------------------------------+
@@ -827,6 +832,8 @@ double OnTester()
 //+------------------------------------------------------------------+
 //| === VALIDATION ===                                                |
 //+------------------------------------------------------------------+
+
+#endif // MSX_INDICATOR
 
 //! Vérifie que le symbole est de l'or (XAUUSD, XAUUSDm, GOLD...)
 bool IsGoldSymbol(const string symbol)
@@ -1467,6 +1474,7 @@ void ResetSmcState()
    g_PendingTicket       = 0;
    g_PendingRunup        = 0.0;
 
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
       ulong ticket = OrderGetTicket(i);
@@ -1490,6 +1498,7 @@ void ResetSmcState()
       PrintFormat("Ordre limite existant repris : #%I64u", ticket);
       break;
    }
+#endif // MSX_INDICATOR
 }
 
 //! Swing high : plus haut strictement supérieur aux L bougies de chaque côté (règle de la compétence ICT)
@@ -2035,8 +2044,10 @@ void EvaluateSmcSetup()
       g_LastSetupText = head + " : hors fenêtre ICT";
       return;
    }
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
    if(!CanOpenTrade(dir))
       return;
+#endif // MSX_INDICATOR
 
    SmcSetup st;
    string   why = "";
@@ -2084,9 +2095,14 @@ void EvaluateSmcSetup()
    g_LastSetupText = StringFormat("%s | %s %s", summary,
                                   (st.entryType == "MARCHE") ? "marché" : "limite " + st.entryType,
                                   DoubleToString(st.entry, _Digits));
+#ifdef MSX_INDICATOR
+   PublishSmcSignal(st);   // défini par l'indicateur
+#else
    PlaceSmcOrder(st);
+#endif
 }
 
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
 //! Pose l'ordre limite du setup, ou entre au marché
 void PlaceSmcOrder(const SmcSetup &st)
 {
@@ -2240,6 +2256,8 @@ void CancelPending(const string why)
 //+------------------------------------------------------------------+
 //| === CHAÎNE DE MARKOV SUR LES ÉTATS DE SESSION ===                 |
 //+------------------------------------------------------------------+
+
+#endif // MSX_INDICATOR
 
 //! État d'une session : ce qu'elle a fait de la liquidité de la précédente
 int SessionState(const double hi, const double lo, const double prevHi, const double prevLo)
@@ -2528,6 +2546,7 @@ double NormalizePrice(const double price)
    return(NormalizeDouble(p, _Digits));
 }
 
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
 int CountPositions(const ENUM_POSITION_TYPE type)
 {
    int count = 0;
@@ -2610,6 +2629,8 @@ bool IsDailyTradeLimitOk()
       limit = g_DirMaxTrades;
    return(limit <= 0 || g_TradesToday < limit);
 }
+
+#endif // MSX_INDICATOR
 
 double NormalizeLotDown(const double lot)
 {
@@ -2699,6 +2720,7 @@ double AdjustLotForMargin(const int signal, double lot, const double price)
    return(lot);
 }
 
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
 //! Envoie l'ordre au marché, une nouvelle tentative en cas de requote
 bool SendMarketOrder(const int signal, const double lot, const double sl, const double tp)
 {
@@ -3068,6 +3090,8 @@ void ApplyTrailingStop()
 //| === FILTRES ===                                                   |
 //+------------------------------------------------------------------+
 
+#endif // MSX_INDICATOR
+
 //! Directives du jour écrites par l'analyste (Claude) dans Terminal\Common\Files, format "clé = valeur" :
 //!   date = 2026.10.19        jour de validité (heure serveur) ; un fichier d'un autre jour est ignoré
 //!   trading = 0              0 = aucune nouvelle entrée aujourd'hui
@@ -3302,6 +3326,7 @@ bool IsSpreadAcceptable()
 //| === INTRADAY & SÉCURITÉ CAPITAL ===                               |
 //+------------------------------------------------------------------+
 
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
 //! Ferme toutes les positions à l'heure de fin de journée, et toute position d'un jour précédent
 void CheckForceClose()
 {
@@ -3354,6 +3379,8 @@ void CloseAllPositions(const string reason)
    }
 }
 
+#endif // MSX_INDICATOR
+
 //! Remet à zéro les compteurs quotidiens à chaque nouveau jour serveur
 void UpdateDayTracker()
 {
@@ -3371,6 +3398,7 @@ void UpdateDayTracker()
       g_PeakEquity = equity;
 }
 
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
 //! Coupe-circuits : ferme tout si le DD quotidien ou global est atteint
 void CheckCapitalLimits()
 {
@@ -3501,6 +3529,8 @@ void CloseCsvLog()
 //| === AFFICHAGE ===                                                 |
 //+------------------------------------------------------------------+
 
+#endif // MSX_INDICATOR
+
 string TfName(const ENUM_TIMEFRAMES tf)
 {
    string s = EnumToString(tf);
@@ -3550,6 +3580,7 @@ void CreateLabel(const string name, const string text, const int x, const int y,
    ObjectSetInteger(0, name, OBJPROP_HIDDEN,     true);
 }
 
+#ifndef MSX_INDICATOR   // code de trading : absent de l'indicateur
 void CreatePanel()
 {
    const int width = 480, height = 370;
@@ -3682,6 +3713,8 @@ void UpdatePanel(const bool canTrade)
 
    ChartRedraw();
 }
+
+#endif // MSX_INDICATOR
 
 //! Trace les niveaux non liquidés (pointillés) et leur libellé
 void DrawLevels()

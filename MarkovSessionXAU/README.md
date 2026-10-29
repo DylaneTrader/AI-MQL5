@@ -59,7 +59,28 @@ Expert Advisors MetaTrader 5 développés et backtestés avec Claude Code, versi
 même magic number. Sur EURUSD et GBPUSD, la stratégie SMC perd en 2022-2024 : ne les tradez pas en l'état
 (voir la recherche).
 
-### Arborescence
+## MarkovSessionXAU_Signal : la version indicateur (prop firms)
+
+Pour les comptes où les EA sont interdits (FundedNext à partir de 50 000 $, par exemple), l'indicateur affiche les
+setups de l'EA sans jamais passer d'ordre : c'est le trader qui place l'ordre limite et le stop.
+
+- **Mêmes setups que l'EA.** `Indicators/MarkovSessionXAU_Signal.mq5` inclut le source de l'EA avec
+  `MSX_INDICATOR`, qui en retire tout le code de trading. Il n'y a qu'une logique de détection à maintenir.
+- **Tableau de bord** : heure serveur et décalage UTC, fenêtre d'entrée (ou la raison de sa fermeture), biais
+  H4 / H1, structure M15, dernière cassure, **recommandation** (BUY / SELL LIMIT, prix, SL, lot pour le risque
+  choisi, validité, confluences), règle de sortie (pas de TP, fermeture forcée), suivi du setup comme l'EA
+  (exécution, stop, expiration, fin de journée), pertes du jour et totale face aux limites de la prop firm,
+  régime HMM, directives de l'analyste.
+- **Alertes** (fenêtre, son, notification sur le téléphone) : nouveau setup, prix d'entrée atteint, ordre à
+  annuler, stop, position à fermer en fin de journée.
+- **Heure du serveur.** Les heures de l'EA sont réglées pour Exness (UTC+0). L'indicateur mesure le décalage du
+  serveur et refuse de proposer des setups s'il ne correspond pas aux réglages : charger alors le preset
+  `MarkovSessionXAU_Signal_UTC+2.set` ou `UTC+3.set` (générés par `tools/indicator_presets.py`). Les
+  serveurs qui passent d'UTC+2 à UTC+3 au changement d'heure demandent de changer de preset deux fois par an.
+- Le setup n'est évalué qu'à la clôture d'une bougie M15, à partir du moment où l'indicateur est attaché :
+  il n'affiche pas les setups passés.
+
+
 
 | Chemin | Rôle |
 |---|---|
@@ -81,6 +102,8 @@ même magic number. Sur EURUSD et GBPUSD, la stratégie SMC perd en 2022-2024 : 
 | `tools/research/setup_mining.py` | Recherche de configurations autour de la fenêtre de volatilité (M3, M5, M15, annonces) |
 | `tools/research/transformer_gold.py` | Transformer (attention) sur les séquences de bougies, comparé au gradient boosting |
 | `tools/research/sizing_study.py` | Règles de taille de position sur une même série de trades, avec bootstrap |
+| `Indicators/MarkovSessionXAU_Signal.mq5` | Version indicateur : setups de l'EA affichés, sans ordre |
+| `tools/indicator_presets.py` | Presets de l'indicateur pour des serveurs en UTC+0, UTC+2, UTC+3 |
 | `analyste/` | Analyste Claude : directives du jour (matin) et journal (soir), voir son README |
 | `tools/research/montecarlo_2027.py` | Monte Carlo 2027 : rendement sur compte personnel et réussite d'un challenge en 2 phases |
 | `tools/research/markov_edge.py` | Pouvoir prédictif du signal Markov, mesuré hors testeur |
@@ -184,6 +207,9 @@ pas la direction de l'or.
 
 ### Historique des versions
 
+- **v1.40 (indicateur)** : `MarkovSessionXAU_Signal`, mêmes setups que l'EA sans ordre, tableau de bord, alertes,
+  presets par décalage horaire du serveur. Le code de trading de l'EA est encadré par `#ifndef MSX_INDICATOR`
+  (source de l'EA inchangé par ailleurs).
 - **v1.40** : directives du jour de l'analyste Claude (`InpUseDirectives`, fichier dans `Common\Files`) : arrêt
   des entrées, risque réduit, fenêtre d'annonces élargie, plafond de trades, fenêtres sans entrée. Elles ne peuvent
   que rendre l'EA plus prudent. Dossier [`analyste/`](analyste/README.md) : consignes, lancement non interactif de
