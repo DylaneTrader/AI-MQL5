@@ -1,8 +1,10 @@
 # SRZones : zones de supports et résistances multi-unités de temps
 
 Indicateur MetaTrader 5 qui trace les zones de supports et résistances d'après les sommets et
-creux du prix sur jusqu'à quatre unités de temps. Il ne passe aucun ordre : il est donc
-utilisable sur un compte de prop firm qui interdit les EA (FundedNext).
+creux du prix sur jusqu'à quatre unités de temps. Depuis la v1.10, il ajoute un profil de
+volume, le classement des journées par volume et une lecture en quatre niveaux, avec des
+setups. Il ne passe aucun ordre : il est donc utilisable sur un compte de prop firm qui
+interdit les EA (FundedNext).
 
 ![Zones sur l'or](reports/apercu.png)
 
@@ -32,6 +34,49 @@ par le même calcul que l'indicateur ; sur MT5, les zones se prolongent à droit
   La même alerte n'est pas répétée sur une zone avant 60 minutes. Dans le testeur, sur l'or en
   M15 (septembre-octobre 2026), cela fait une vingtaine d'alertes par jour (de 3 à 43). Le
   preset `SRZones_Prop_Alertes` (force 70+, deux zones de chaque côté) en donne moins.
+
+## Volume et lecture (v1.10)
+
+La v1.10 suit une méthode en quatre niveaux (contexte, localisation, participation,
+déclenchement). Chaque outil a une seule fonction.
+
+| Niveau | Outil dans SRZones | Question |
+|---|---|---|
+| 1. Contexte | Structure H4 et H1 (deux derniers sommets et creux : haussier, baissier ou range), prix par rapport à la zone de valeur | Dans quel marché suis-je ? |
+| 2. Localisation | Zones S/R + profil de volume composite des 5 dernières journées : **POC** (prix le plus échangé), **VAH / VAL** (bornes des 70 % du volume), **HVN** (nœuds d'acceptation), **LVN** (creux d'activité). Profil de la veille en pointillés | Où se trouve une décision ? |
+| 3. Participation | Volume par journée : volume rapporté à la médiane des 20 journées précédentes et corps de la bougie en ATR journalier. Expansion + / - (volume x1,2 et plus, corps 0,6 ATR et plus), **effort sans résultat** (volume x1,2 et plus, corps sous 0,35 ATR), faible activité (volume sous x0,8). Volume du jour à cette heure comparé aux jours précédents | Le marché s'engage-t-il ? |
+| 4. Déclenchement | Setup en cours, avec stop, objectif et R/R | Que faire, et où ai-je tort ? |
+
+Les trois setups :
+
+- **Setup 1, rejet** : le prix arrive sur une zone affichée (à moins de 0,25 ATR). Le bloc
+  dit s'il y a un nœud de volume dans la zone. Il reste à voir le rejet sur M5 : l'indicateur
+  ne le confirme pas à la place du trader. Stop derrière la zone, objectif à la zone opposée.
+- **Setup 2, acceptation au-delà** : les 4 dernières clôtures sont au-delà d'une zone que le
+  prix avait de l'autre côté dans les 20 barres précédentes. Entrée au retest, stop de l'autre
+  côté de la zone.
+- **Setup 3, retour dans la valeur** : le prix est sorti de la zone de valeur (VAH ou VAL),
+  puis vient d'y revenir. Objectif au POC, stop au-delà de l'excursion.
+
+Sur le graphique : l'histogramme du profil à droite (POC en orange, zone de valeur plus
+foncée), les lignes POC, VAH, VAL (5 j, puis J-1 en pointillés), les marques HVN et LVN, et le
+type de chaque journée au-dessus de son plus haut (`Effort x1.6`, `Exp. + x1.4`…). Les nœuds
+de volume compris dans une zone s'ajoutent à son étiquette (`S1  F72  H4·D1  | POC HVN`).
+Dans le tableau de bord, le bloc **Lecture** reprend les quatre niveaux (exemple) :
+
+```
+--- Lecture ---
+Contexte    H4 haussier · H1 range · dans la valeur
+Lieu        dans la zone F72 POC HVN · sur un HVN
+Volume      veille Effort x1.6 | jour x0.9 à cette heure
+Setup       1 : test support F72 + POC HVN, attendre le rejet M5
+Exécution   achat stop 4017.80 obj. 4064.70 R/R 2.1
+```
+
+**Le volume est du tick volume.** Sur l'or et le forex au comptant, le volume de MT5 est le
+nombre de variations de cotation chez le courtier, pas un volume centralisé. Le profil décrit
+l'activité du flux Exness ou FundedNext, pas celle de tout le marché. Le volume réel des
+futures COMEX (GC) n'est pas disponible chez ces deux courtiers.
 
 ## Comment les zones sont construites
 
@@ -80,7 +125,8 @@ les alertes de l'indicateur couvrent aussi les sorties après quelques clôtures
 **Le Python est bien l'indicateur.** Dans le testeur de FundedNext (or M15, septembre-octobre
 2026), le banc d'essai `tools/SRZonesProbe.mq5` a relevé R1 et S1 toutes les heures : sur les
 941 heures, les bornes et les forces sont identiques à celles du calcul Python sur les mêmes
-barres. Le calcul de l'indicateur prend environ 2,5 ms par barre.
+barres. Il en va de même pour le POC, la VAH et la VAL du profil de volume (v1.10). Le calcul
+de l'indicateur prend environ 4 ms par barre, profil de volume compris.
 
 **Lecture honnête :**
 
@@ -96,6 +142,46 @@ barres. Le calcul de l'indicateur prend environ 2,5 ms par barre.
 - Une première version, qui comptait deux fois un même sommet vu en M15 et en H1, donnait
   +1 à +1,5 point de rebond sur le forex. L'écart a disparu avec la version corrigée : un effet
   de cette taille dépend des détails de calcul, il ne faut pas compter dessus.
+
+### Le volume change-t-il quelque chose ? (v1.10)
+
+L'étude refait le profil composite (5 journées, tick volume M1) et le classement des journées
+toutes les heures, exactement comme l'indicateur. Elle teste les idées de la méthode qu'on peut
+mesurer, sur les trois marchés réunis (environ 45 000 contacts de zones réelles) :
+
+| Question | Résultat | Intervalle à 95 % |
+|---|---|---|
+| Une zone qui contient un nœud de volume (POC, VAH, VAL, HVN) rebondit-elle plus ? | +1,5 pt (61,6 % contre 60,0 %) | +0,6 ; +2,4 |
+| … à largeur de zone égale ? | **+0,3 pt** | -0,6 ; +1,2 |
+| Le nœud de volume seul (témoin avec nœud contre témoin sans nœud) ? | -0,4 pt | -2,2 ; +1,3 |
+| La veille était un « effort sans résultat » : la zone tient-elle mieux ? | +0,3 / +1,5 / +1,2 pt selon le marché | tous compris entre -5 et +8 pt |
+
+| Setup joué comme règle (R moyen après spread) | Or | EURUSD | GBPUSD |
+|---|---|---|---|
+| Setup 2, entrée au retest (R/R médian 1,9) | -0,15 | -0,15 | -0,17 |
+| Setup 2, entrée immédiate (R/R médian 0,4) | -0,06 | -0,08 | -0,09 |
+| Setup 3, retour dans la valeur vers le POC (R/R médian 2) | -0,03 | -0,15 | -0,04 |
+
+Tous les R moyens du setup 2 sont significativement négatifs. Le setup 3 compte environ
+600 cas par marché, et ses intervalles vont d'environ -0,2 à +0,15.
+
+**Lecture honnête :**
+
+- Les zones avec un nœud de volume rebondissent un peu plus, mais **seulement parce qu'elles
+  sont plus larges** (0,61 ATR contre 0,51). Une zone large rebondit plus souvent par simple
+  géométrie. À largeur égale, l'apport du volume est nul. La confluence « support + POC / HVN »
+  n'est donc pas une deuxième information indépendante, du moins avec le tick volume.
+- Le classement des journées (effort sans résultat, expansion) ne change pas la tenue des
+  zones le lendemain.
+- Le setup 2 joué au retest perd plus qu'en entrée immédiate : le prix revient surtout sur la
+  zone quand l'acceptation échoue, donc l'ordre limite se remplit au mauvais moment. Le setup 3
+  n'a pas d'avantage mesurable.
+- Ces outils restent utiles pour **décrire** le marché (où il a échangé, s'il s'engage) et
+  pour imposer une routine de lecture et un journal, ce que recommande la méthode. Ils ne
+  fournissent pas, à eux seuls, de signal gagnant. Les setups sont affichés pour classer les
+  situations et tenir ce journal, pas comme des ordres.
+
+Test regroupé : `python -X utf8 tools/sr_volume_test.py --events <evenements.parquet de chaque marché> --out reports/test_volume.json`.
 
 **À quoi sert l'indicateur alors ?** C'est une carte : où le marché a réagi, où sont les
 plus hauts et plus bas de la veille et de la semaine, à quelle distance en ATR, et ce que vaut
@@ -137,7 +223,8 @@ Les presets se régénèrent avec `python -X utf8 tools/make_presets.py --instal
 
 ```mql5
 int h = iCustom(_Symbol, _Period, "SRZones\\SRZones");
-// buffers : 0 R1 bas, 1 R1 haut, 2 S1 haut, 3 S1 bas, 4 force R1, 5 force S1
+// buffers : 0 R1 bas, 1 R1 haut, 2 S1 haut, 3 S1 bas, 4 force R1, 5 force S1,
+//           6 POC, 7 VAH, 8 VAL (profil composite)
 ```
 
 Les buffers sont remplis barre après barre pendant que l'indicateur tourne (en direct ou dans
@@ -150,6 +237,7 @@ Il n'y a donc pas de biais de regard vers le futur dans un backtest.
 |---|---|
 | `SRZones.mq5` | L'indicateur |
 | `Presets/*.set` | Presets |
-| `tools/sr_study.py` | Étude de la tenue des zones (copie conforme de l'algorithme en Python) |
-| `tools/SRZonesProbe.mq5` | Banc d'essai du testeur : journalise R1 / S1 chaque heure |
+| `tools/sr_study.py` | Étude de la tenue des zones, du volume et des setups (copie conforme de l'algorithme en Python) |
+| `tools/sr_volume_test.py` | Test regroupé de l'apport des nœuds de volume, à largeur de zone égale |
+| `tools/SRZonesProbe.mq5` | Banc d'essai du testeur : journalise R1, S1, POC, VAH, VAL chaque heure |
 | `tools/make_presets.py` | Génère les presets |

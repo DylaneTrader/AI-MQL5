@@ -47,6 +47,14 @@ DEDUP_TF = True      # un extrême commun à plusieurs unités compte une fois (
 TFS = [("M15", "15min", 900), ("H1", "1h", 3600), ("H4", "4h", 14400), ("D1", "1D", 86400)]
 REF = 1  # index de l'unité de référence (H1)
 
+VP_DAYS = 5          # profil de volume composite (journées de semaine, jour en cours compris)
+VP_BIN_ATR = 0.1     # pas du profil (x ATR réf.)
+VA_PCT = 70          # zone de valeur (%)
+VBD_LOOKBACK, VBD_HIGH, VBD_LOW, VBD_STRONG, VBD_WEAK = 20, 1.2, 0.8, 0.6, 0.35
+ACCEPT_BARS = 4      # setup 2
+REENTRY_BARS = 12    # setup 3
+DAY_NAMES = {0: "faible", 1: "normale", 2: "expansion +", 3: "expansion -", 4: "effort sans résultat"}
+
 K_ATR = 1.0          # distance de rebond / de suite
 STOP_PAD = 0.25      # stop derrière la zone (x ATR) pour les trades simulés
 HORIZON_MIN = 3 * 24 * 60
@@ -68,7 +76,8 @@ def load_m1(path):
 
 def resample(m1, rule):
     agg = m1.resample(rule, label="left", closed="left").agg(
-        {"open": "first", "high": "max", "low": "min", "close": "last", "spread": "median"})
+        {"open": "first", "high": "max", "low": "min", "close": "last", "spread": "median",
+         "tick_volume": "sum"})
     return agg.dropna(subset=["open"])
 
 
@@ -230,6 +239,105 @@ def count_tests(lo, hi, h, l, c):
     return tests, rej
 
 
+@njit(cache=True)
+def build_profile(l, h, v, a, b, binw):
+    """Profil de volume des barres M1 [a, b) : tick volume réparti sur les pas entre bas et haut."""
+    mn = 1e300
+    mx = -1e300
+    for i in range(a, b):
+        mn = min(mn, l[i])
+        mx = max(mx, h[i])
+    lo0 = math.floor(mn / binw) * binw
+    n = int(math.floor((mx - lo0) / binw)) + 1
+    vol = np.zeros(n)
+    for i in range(a, b):
+        ia = int(math.floor((l[i] - lo0) / binw))
+        ib = int(math.floor((h[i] - lo0) / binw))
+        ia = max(0, min(n - 1, ia))
+        ib = max(ia, min(n - 1, ib))
+        x = v[i] / (ib - ia + 1)
+        for j in range(ia, ib + 1):
+            vol[j] += x
+    return vol, lo0
+
+
+@njit(cache=True)
+def profile_levels(vol, lo0, binw, va_pct, k):
+    """POC, VAH, VAL, profil lissé et extrêmes locaux (miroir de ProfileLevels)."""
+    n = len(vol)
+    total = 0.0
+    p = 0
+    for i in range(n):
+        total += vol[i]
+        if vol[i] > vol[p]:
+            p = i
+    s_ = vol[p]
+    target = total * va_pct / 100.0
+    up = p + 1
+    dn = p - 1
+    while s_ < target and (up < n or dn >= 0):
+        vu = vol[up] if up < n else -1.0
+        vd = vol[dn] if dn >= 0 else -1.0
+        if vu >= vd:
+            s_ += vu
+            up += 1
+        else:
+            s_ += vd
+            dn -= 1
+    poc = lo0 + (p + 0.5) * binw
+    vah = lo0 + up * binw
+    val = lo0 + (dn + 1) * binw
+    sm = np.zeros(n)
+    mean = 0.0
+    for i in range(n):
+        acc = 0.0
+        cnt = 0
+        for j in range(max(0, i - 2), min(n - 1, i + 2) + 1):
+            acc += vol[j]
+            cnt += 1
+        sm[i] = acc / cnt
+        mean += sm[i] / n
+    hidx = np.full(n, -1, np.int64)
+    lidx = np.full(n, -1, np.int64)
+    nh = 0
+    nl = 0
+    first_h = -1
+    last_h = -1
+    for i in range(n):
+        is_max = True
+        is_min = True
+        for j in range(max(0, i - k), min(n - 1, i + k) + 1):
+            if j == i:
+                continue
+            if j < i:
+                if sm[j] >= sm[i]:
+                    is_max = False
+                if sm[j] <= sm[i]:
+                    is_min = False
+            else:
+                if sm[j] > sm[i]:
+                    is_max = False
+                if sm[j] < sm[i]:
+                    is_min = False
+        if is_max and sm[i] >= mean:
+            hidx[nh] = i
+            nh += 1
+            if first_h < 0:
+                first_h = i
+            last_h = i
+        if is_min and sm[i] <= 0.5 * mean:
+            lidx[nl] = i
+            nl += 1
+    return poc, vah, val, sm, hidx[:nh], lidx[:nl], first_h, last_h
+
+
+def nodes(sm, hidx, lidx, first_h, last_h, lo0, binw, max_nodes=6):
+    """HVN les plus actifs, LVN les plus creux entre deux HVN (tri stable, comme SortNodes)."""
+    h = sorted(hidx, key=lambda i: -sm[i])[:max_nodes]
+    lv = [i for i in sorted(lidx, key=lambda i: sm[i]) if first_h < i < last_h][:max_nodes]
+    return [lo0 + (i + 0.5) * binw for i in h], [lo0 + (i + 0.5) * binw for i in lv]
+
+
 def mql_round(x):
     return math.floor(x + 0.5)
 
@@ -247,14 +355,41 @@ class Market:
             pidx, pprice, pdir, pswing = find_pivots(h, l, atr, PIVOT_N, MIN_SWING)
             w = max(0.5, min(4.0, math.sqrt(sec / 3600.0)))
             self.tf.append(dict(name=tname, sec=sec, t=o, o=b["open"].values, h=h, l=l, c=c, atr=atr, w=w,
+                                v=b["tick_volume"].values,
                                 pidx=pidx, pprice=pprice, pdir=pdir, pswing=pswing,
                                 spread=b["spread"].values))
         self.m1_t = m1.index.values.astype("datetime64[s]").astype(np.int64)
         self.m1_h = m1["high"].values
         self.m1_l = m1["low"].values
+        self.m1_v = m1["tick_volume"].values.astype(float)
         pt = 0.001 if "XAU" in name else 0.00001   # points d'Exness : or à 3 décimales, paires à 5
         self.spread_price = float(np.nanmedian(m1["spread"].values[m1["spread"].values > 0])) * pt \
             if (m1["spread"].values > 0).any() else 0.0
+        self.classify_days(self.tf[3])
+
+    def classify_days(self, d1):
+        """Journées de semaine et leur classement (miroir de ComputeDays)."""
+        wd = pd.to_datetime(d1["t"], unit="s").dayofweek.values < 5
+        self.wd_t = d1["t"][wd]
+        o, h, l, c = d1["o"][wd], d1["h"][wd], d1["l"][wd], d1["c"][wd]
+        v = d1["v"][wd].astype(float)
+        atr = atr_sma(h, l, c, ATR_P)
+        self.day_type = np.full(len(o), -1)
+        for i in range(ATR_P + 1, len(o)):
+            med = float(np.median(v[max(0, i - VBD_LOOKBACK):i]))
+            a = atr[i - 1]
+            if med <= 0 or a <= 0:
+                continue
+            rel = v[i] / med
+            body = (c[i] - o[i]) / a
+            t = 1
+            if rel < VBD_LOW:
+                t = 0
+            elif rel >= VBD_HIGH and abs(body) >= VBD_STRONG:
+                t = 2 if body > 0 else 3
+            elif rel >= VBD_HIGH and abs(body) < VBD_WEAK:
+                t = 4
+            self.day_type[i] = t
 
     def closed_count(self, k, T):
         d = self.tf[k]
@@ -335,7 +470,25 @@ class Market:
             if dist <= MAX_DIST_ATR * ref_atr:
                 max_raw = max(max_raw, raw[i])
         force = np.array([min(100, mql_round(100.0 * x / max_raw)) if max_raw > 0 else 0 for x in raw])
-        return dict(zones=zones, force=force, tests=tests, rej=rej, atr=ref_atr)
+        out = dict(zones=zones, force=force, tests=tests, rej=rej, atr=ref_atr, poc=0.0, vah=0.0, val=0.0,
+                   hvn=[], lvn=[], binw=0.0, veille=-1)
+        # Profil composite des VP_DAYS dernières journées de semaine, barres M1 fermées avant T
+        di = int(np.searchsorted(self.wd_t, T, side="right")) - 1
+        if hasattr(self, "m1_t") and di - (VP_DAYS - 1) >= 0:
+            frm = self.wd_t[di - (VP_DAYS - 1)]
+            a = int(np.searchsorted(self.m1_t, frm, side="left"))
+            b = int(np.searchsorted(self.m1_t, T, side="left"))
+            binw = VP_BIN_ATR * ref_atr
+            if b > a:
+                vol, lo0 = build_profile(self.m1_l, self.m1_h, self.m1_v, a, b, binw)
+                if vol.sum() > 0:
+                    k = max(2, mql_round(0.5 / VP_BIN_ATR))
+                    poc, vah, val, sm, hidx, lidx, fh, lh = profile_levels(vol, lo0, binw, VA_PCT, k)
+                    hv, lv = nodes(sm, list(hidx), list(lidx), fh, lh, lo0, binw)
+                    out.update(poc=poc, vah=vah, val=val, hvn=hv, lvn=lv, binw=binw)
+        if di - 1 >= 0:
+            out["veille"] = int(self.day_type[di - 1])
+        return out
 
 
 def select(z, price):
@@ -421,6 +574,39 @@ def trade_outcome(mk, t_close, entry, target, stop, direction):
     return (abs(target - entry) / risk if win else -1.0) - cost
 
 
+def retest_outcome(mk, t_signal, edge, target, stop, direction, wait_min=240):
+    """Ordre limite au bord de la zone acceptée (retest), valable wait_min minutes après le signal.
+    Annulé si l'objectif est atteint avant le retest. R obtenu (spread déduit), None sinon."""
+    a, _ = m1_range(mk, t_signal, t_signal)
+    end_wait = min(len(mk.m1_t), a + wait_min)
+    risk = abs(edge - stop)
+    if risk <= 0:
+        return None
+    for i in range(a, end_wait):
+        if direction > 0:
+            if mk.m1_h[i] >= target:
+                return None
+            if mk.m1_l[i] <= edge:
+                break
+        else:
+            if mk.m1_l[i] <= target:
+                return None
+            if mk.m1_h[i] >= edge:
+                break
+    else:
+        return None
+    end = min(len(mk.m1_t), i + HORIZON_MIN)
+    if direction > 0:
+        code, _ = first_hit(mk.m1_h, mk.m1_l, i, end, target, stop)
+        win = code == 1
+    else:
+        code, _ = first_hit(mk.m1_h, mk.m1_l, i, end, stop, target)
+        win = code == -1
+    if code == 0:
+        return None
+    return (abs(target - edge) / risk if win else -1.0) - mk.spread_price / risk
+
+
 # ---------------------------------------------------------------------------
 # Étude
 # ---------------------------------------------------------------------------
@@ -438,6 +624,72 @@ def placebo_zone(rng, zones, force, lo, hi, price, atr, is_res):
             continue
         return plo, phi
     return None
+
+
+def volume_tags(z, lo, hi):
+    """Nœuds de volume dans [lo, hi] à un demi-pas près (miroir de ZoneVolumeTags)."""
+    if z["poc"] <= 0:
+        return dict(poc=False, vah=False, val=False, hvn=False, lvn=False)
+    e = z["binw"] / 2
+
+    def inz(x):
+        return lo - e <= x <= hi + e
+    return dict(poc=inz(z["poc"]), vah=inz(z["vah"]), val=inz(z["val"]),
+                hvn=any(inz(x) for x in z["hvn"]), lvn=any(inz(x) for x in z["lvn"]))
+
+
+def setup_events(mk, z, b):
+    """Setups 2 et 3 sur la barre M15 fermée b (règles de ComputeBarSetups, zones de l'heure)."""
+    m15 = mk.tf[0]
+    c, h, l = m15["c"], m15["h"], m15["l"]
+    if b < 25:
+        return []
+    out = []
+    price, atr = c[b], z["atr"]
+    pad = 0.1 * atr
+    zones, force = z["zones"], z["force"]
+    best, pick = 1e300, None
+    for k in range(len(zones)):
+        lo, hi = zones[k, 0], zones[k, 1]
+        dist = price - hi if price > hi else (lo - price if price < lo else 0.0)
+        if force[k] < MIN_STRENGTH or dist > 3.0 * atr:
+            continue
+        seg = c[b - ACCEPT_BARS + 1:b + 1]
+        prev = c[max(0, b - 20):b - ACCEPT_BARS + 1]
+        all_above, all_below = bool((seg > hi).all()), bool((seg < lo).all())
+        was_below, was_above = bool((prev < lo).any()), bool((prev > hi).any())
+        d = 1 if (all_above and was_below) else (-1 if (all_below and was_above) else 0)
+        if d == 0 or dist >= best:
+            continue
+        best, pick = dist, (k, d)
+    if pick is not None:
+        k, d = pick
+        lo, hi = zones[k, 0], zones[k, 1]
+        res, sup = select(z, price)
+        target = (zones[res[0], 0] if res else 0) if d > 0 else (zones[sup[0], 1] if sup else 0)
+        stop = lo - pad if d > 0 else hi + pad
+        if target and (target - price) * d > 0:
+            out.append(("setup2", d, (lo + hi) / 2, price, stop, target, hi if d > 0 else lo))
+        return out
+    if z["poc"] <= 0:
+        return out
+    vah, val, poc = z["vah"], z["val"], z["poc"]
+
+    def inside(x):
+        return val <= x <= vah
+    if inside(c[b]) and not inside(c[b - 1]):
+        side = 1 if c[b - 1] > vah else -1
+        ext = h[b - 1] if side > 0 else l[b - 1]
+        for i in range(b - 1, max(0, b - 1 - REENTRY_BARS) - 1, -1):
+            if side > 0 and c[i] > vah:
+                ext = max(ext, h[i])
+            if side < 0 and c[i] < val:
+                ext = min(ext, l[i])
+        d = -side
+        stop = ext + pad if side > 0 else ext - pad
+        if (poc - price) * d > 0:
+            out.append(("setup3", d, vah if side > 0 else val, price, stop, poc, 0.0))
+    return out
 
 
 def run_market(mk, seed=7):
@@ -476,6 +728,25 @@ def run_market(mk, seed=7):
             pc = m15["c"][b - 1]
             hb, lb, cb = m15["h"][b], m15["l"][b], m15["c"][b]
             tb = int(m15["t"][b])
+            # Setups 2 et 3 sur la barre qui se ferme (zones et profil de l'heure)
+            for (kind, d, smid, entry, stop, target, edge) in setup_events(mk, z, b):
+                key = (kind, "reel", d)
+                lst = last_evt.setdefault(key, [])
+                lst[:] = [(t, m) for (t, m) in lst if tb - t < DEDUP_SEC]
+                if any(abs(m - smid) < 0.5 * atr for (_, m) in lst):
+                    continue
+                lst.append((tb, smid))
+                r = trade_outcome(mk, tb + 900, entry, target, stop, d)
+                name = "setup2_immediat" if kind == "setup2" else kind
+                if r is not None:
+                    events.append(dict(grp="reel", t=tb, side=d, kind=name, r=r, win=int(r > 0), atr=atr,
+                                       rr=abs(target - entry) / abs(entry - stop), veille=z["veille"]))
+                if kind == "setup2":
+                    # Entrée conseillée par l'indicateur : au retest du bord de la zone
+                    r = retest_outcome(mk, tb + 900, edge, target, stop, d)
+                    if r is not None:
+                        events.append(dict(grp="reel", t=tb, side=d, kind="setup2", r=r, win=int(r > 0), atr=atr,
+                                           rr=abs(target - edge) / abs(edge - stop), veille=z["veille"]))
             for (grp, k, lo, hi, is_res, rank) in cands:
                 mid = (lo + hi) / 2
                 side = -1 if pc < lo else (1 if pc > hi else 0)
@@ -491,11 +762,14 @@ def run_market(mk, seed=7):
                     lst.append((tb, mid))
                     return False
 
+                vt = volume_tags(z, lo, hi)
                 info = dict(grp=grp, t=tb, side=side, rank=rank, atr=atr, width=(hi - lo) / atr,
                             force=int(force[k]), ntf=bin(int(zones[k, 6])).count("1"),
                             flip=bool(zones[k, 4] > 0 and zones[k, 5] > 0),
                             tests=int(z["tests"][k]), rej=int(z["rej"][k]),
-                            toptf=int(zones[k, 6]).bit_length() - 1)
+                            toptf=int(zones[k, 6]).bit_length() - 1,
+                            vnode=bool(vt["poc"] or vt["vah"] or vt["val"] or vt["hvn"]),
+                            vpoc=bool(vt["poc"]), vlvn=bool(vt["lvn"]), veille=z["veille"])
                 if not dup("contact"):
                     o = touch_outcome(mk, lo, hi, side, tb, atr)
                     if o >= 0:
@@ -572,8 +846,14 @@ def summarize(df, label):
             res[f"force {lo_f}-{min(hi_f, 100)}"] = cell(d[(d.force >= lo_f) & (d.force < hi_f)])
         res["1 unité"] = cell(d[d.ntf == 1])
         res["2 unités et +"] = cell(d[d.ntf >= 2])
-        res["flip"] = cell(d[d.flip])
-        res["sans flip"] = cell(d[~d.flip])
+        res["nœud de volume (POC, VAH, VAL, HVN)"] = cell(d[d.vnode == True])
+        res["sans nœud de volume"] = cell(d[d.vnode == False])
+        res["POC"] = cell(d[d.vpoc == True])
+        res["LVN"] = cell(d[d.vlvn == True])
+        for t, nm in DAY_NAMES.items():
+            res["veille " + nm] = cell(d[d.veille == t])
+        res["flip"] = cell(d[d.flip == True])
+        res["sans flip"] = cell(d[d.flip == False])
         res["vierge (0 passage)"] = cell(d[d.tests == 0])
         res["tenue >= 60 % (3+ passages)"] = cell(d[(d.tests >= 3) & ((d.rej + 1) / (d.tests + 2) >= 0.6)])
         res["tenue < 40 % (3+ passages)"] = cell(d[(d.tests >= 3) & ((d.rej + 1) / (d.tests + 2) < 0.4)])
@@ -583,8 +863,29 @@ def summarize(df, label):
         for y in years:
             res[str(y)] = cell(d[pd.to_datetime(d["t"], unit="s").dt.year == y])
         out[kind] = res
+    # Setups 2 et 3 : pas de témoin, R moyen après spread et intervalle (bootstrap par semaines)
+    for kind in ("setup2", "setup2_immediat", "setup3"):
+        d = df[df.kind == kind]
+        if len(d) < 20:
+            continue
+        rng = np.random.default_rng(3)
+        wk = (d["t"] // (7 * 86400)).values
+        uw = np.unique(wk)
+        sums = np.array([d["r"].values[wk == w].sum() for w in uw])
+        cnts = np.array([(wk == w).sum() for w in uw])
+        boots = []
+        for _ in range(2000):
+            ix = rng.integers(0, len(uw), len(uw))
+            boots.append(sums[ix].sum() / max(1, cnts[ix].sum()))
+        out[kind] = dict(n=int(len(d)), r_moyen=float(d["r"].mean()), gagnants=float(d["win"].mean()),
+                         rr_moyen=float(d["rr"].median()), ic_bas=float(np.percentile(boots, 2.5)),
+                         ic_haut=float(np.percentile(boots, 97.5)))
     print(f"\n=== {label}")
     for kind, res in out.items():
+        if kind.startswith("setup"):
+            print(f"  {kind:8s} n={res['n']} R moyen {res['r_moyen']:+.3f} [{res['ic_bas']:+.3f} ; {res['ic_haut']:+.3f}] "
+                  f"gagnants {res['gagnants']:.0%} R/R médian {res['rr_moyen']:.2f}")
+            continue
         e = res["ensemble"]
         if "ecart" in e:
             print(f"  {kind:8s} réel {e['reel']:.3f} (n={e['n_reel']})  témoin {e['temoin']:.3f} "

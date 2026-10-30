@@ -4,13 +4,13 @@
 //+------------------------------------------------------------------+
 //| Banc d'essai de SRZones dans le testeur de stratégie : charge    |
 //| l'indicateur (réglages par défaut), ne passe aucun ordre, et     |
-//| écrit à chaque heure les zones R1 / S1 lues dans ses buffers     |
+//| écrit à chaque heure R1, S1, POC, VAH, VAL lus dans ses buffers   |
 //| (Terminal\Common\Files\SRZones_probe_<symbole>.csv), pour les    |
 //| comparer au calcul Python de tools/sr_study.py.                  |
 //+------------------------------------------------------------------+
 #property copyright   "Copyright 2026, DylaneTrader"
 #property version     "1.00"
-#property description "Banc d'essai : charge SRZones dans le testeur et journalise R1 / S1 chaque heure, sans aucun ordre."
+#property description "Banc d'essai : charge SRZones dans le testeur et journalise R1, S1 et le profil de volume chaque heure, sans aucun ordre."
 #property tester_indicator "SRZones\\SRZones.ex5"
 
 int      g_Handle   = INVALID_HANDLE;
@@ -36,7 +36,7 @@ int OnInit()
       Print("Erreur : fichier du banc d'essai impossible à créer (", GetLastError(), ")");
       return(INIT_FAILED);
    }
-   FileWriteString(g_File, "time,r1_lo,r1_hi,s1_hi,s1_lo,force_r1,force_s1\n");
+   FileWriteString(g_File, "time,r1_lo,r1_hi,s1_hi,s1_lo,force_r1,force_s1,poc,vah,val\n");
    return(INIT_SUCCEEDED);
 }
 
@@ -45,8 +45,8 @@ void OnTick()
    datetime hour = iTime(_Symbol, PERIOD_H1, 0);
    if(hour == g_LastHour)
       return;
-   double v[6];
-   for(int b = 0; b < 6; b++)
+   double v[9];
+   for(int b = 0; b < 9; b++)
    {
       double buf[];
       if(CopyBuffer(g_Handle, b, 0, 1, buf) != 1)
@@ -54,8 +54,9 @@ void OnTick()
       v[b] = (buf[0] == EMPTY_VALUE) ? 0 : buf[0];
    }
    g_LastHour = hour;
-   FileWriteString(g_File, StringFormat("%s,%.5f,%.5f,%.5f,%.5f,%.0f,%.0f\n", TimeToString(TimeCurrent(), TIME_DATE | TIME_MINUTES),
-                                        v[0], v[1], v[2], v[3], v[4], v[5]));
+   FileWriteString(g_File, StringFormat("%s,%.5f,%.5f,%.5f,%.5f,%.0f,%.0f,%.5f,%.5f,%.5f\n",
+                                        TimeToString(TimeCurrent(), TIME_DATE | TIME_MINUTES),
+                                        v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]));
    g_Rows++;
 }
 

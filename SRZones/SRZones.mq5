@@ -15,18 +15,26 @@
 //|    (voir README : étude de tenue des zones).                     |
 //| 4. Une zone au-dessus du prix est une résistance, en dessous un  |
 //|    support : une zone cassée change de rôle d'elle-même.         |
+//| 5. Volume (tick volume du flux du courtier, pas un volume        |
+//|    centralisé) : profil composite des derniers jours (POC, VAH,  |
+//|    VAL, HVN, LVN), profil de la veille, classement des journées  |
+//|    (expansion, effort sans résultat, faible activité).           |
+//| 6. Lecture en quatre niveaux, dans cet ordre : contexte H4 / H1, |
+//|    localisation (zone + nœud de volume), participation, setup    |
+//|    (1 rejet, 2 acceptation au-delà, 3 retour dans la valeur).    |
 //|                                                                  |
 //| Indicateur en lecture seule : aucun ordre n'est passé.           |
 //| Buffers (iCustom) : 0 R1 bas, 1 R1 haut, 2 S1 haut, 3 S1 bas,    |
-//| 4 force R1, 5 force S1, calculés à l'ouverture de chaque barre   |
-//| sur les barres fermées (pas de valeur pour l'historique chargé). |
+//| 4 force R1, 5 force S1, 6 POC, 7 VAH, 8 VAL (profil composite),  |
+//| calculés à l'ouverture de chaque barre sur les barres fermées    |
+//| (pas de valeur pour l'historique chargé).                        |
 //+------------------------------------------------------------------+
 #property copyright   "Copyright 2026, DylaneTrader"
-#property version     "1.00"
-#property description "Zones de supports et résistances multi-unités de temps : pivots regroupés (ATR), force, niveaux de la veille et de la semaine, chiffres ronds, alertes et tableau de bord. Aucun ordre."
+#property version     "1.10"
+#property description "Zones de supports et résistances multi-unités de temps, profil de volume (POC, VAH, VAL, HVN, LVN), volume par journée, contexte H4/H1 et lecture des setups, alertes et tableau de bord. Aucun ordre."
 #property indicator_chart_window
-#property indicator_buffers 6
-#property indicator_plots   6
+#property indicator_buffers 9
+#property indicator_plots   9
 
 #property indicator_label1  "R1 bas"
 #property indicator_type1   DRAW_NONE
@@ -40,15 +48,25 @@
 #property indicator_type5   DRAW_NONE
 #property indicator_label6  "Force S1"
 #property indicator_type6   DRAW_NONE
+#property indicator_label7  "POC"
+#property indicator_type7   DRAW_NONE
+#property indicator_label8  "VAH"
+#property indicator_type8   DRAW_NONE
+#property indicator_label9  "VAL"
+#property indicator_type9   DRAW_NONE
 
-#define SRZ_VERSION   "1.00"
+#define SRZ_VERSION   "1.10"
 #define OBJ_PREFIX    "SRZ_"          // préfixe de tous les objets de l'indicateur
 #define ZONE_PREFIX   "SRZ_Z_"        // zones et leurs étiquettes
 #define LEVEL_PREFIX  "SRZ_L_"        // niveaux de la veille, de la semaine, chiffres ronds
+#define VP_PREFIX     "SRZ_V_"        // profil de volume et marques des journées
 #define PANEL_PREFIX  "SRZ_P_"        // tableau de bord
 #define MAX_TF        4
-#define PANEL_ROWS    16
+#define PANEL_ROWS    24
 #define ALERT_MEMORY  32
+#define MAX_NODES     6               // HVN et LVN gardés au plus
+#define VP_DRAW_ROWS  80              // lignes au plus dans l'histogramme dessiné
+#define DAYS_SHOWN    5               // journées classées affichées
 
 //+------------------------------------------------------------------+
 //| Énumérations                                                      |
@@ -58,6 +76,15 @@ enum ENUM_DISPLAY_MODE
    DISPLAY_CHART_ONLY = 0,   // Zones seulement
    DISPLAY_PANEL_ONLY = 1,   // Tableau de bord seulement
    DISPLAY_BOTH       = 2    // Les deux
+};
+
+enum ENUM_DAY_TYPE
+{
+   DAY_LOW      = 0,         // Faible activité
+   DAY_NORMAL   = 1,         // Activité normale
+   DAY_EXP_UP   = 2,         // Expansion haussière
+   DAY_EXP_DOWN = 3,         // Expansion baissière
+   DAY_EFFORT   = 4          // Effort sans résultat
 };
 
 //+------------------------------------------------------------------+
@@ -99,6 +126,30 @@ input color           InpLevelColor     = clrSlateGray; // Couleur des niveaux
 input int             InpPanelX         = 10;          // Tableau de bord : position X
 input int             InpPanelY         = 25;          // Tableau de bord : position Y
 input int             InpFontSize       = 9;           // Tableau de bord : taille du texte
+
+input group "=== VOLUME ==="
+input bool            InpShowVolumeProfile = true;     // Profil de volume composite (POC, VAH, VAL, HVN, LVN)
+input int             InpVPDays         = 5;           // Journées du profil composite (jour en cours compris)
+input double          InpVPBinATR       = 0.1;         // Pas du profil (x ATR réf.)
+input int             InpValueAreaPct   = 70;          // Part du volume dans la zone de valeur (%)
+input bool            InpShowPrevDayProfile = true;    // POC, VAH, VAL de la veille
+input int             InpVPWidthBars    = 40;          // Largeur de l'histogramme (barres)
+input color           InpVPColor        = clrSteelBlue; // Couleur du profil
+input color           InpPOCColor       = clrDarkOrange; // Couleur du POC
+input bool            InpShowVolumeByDate = true;      // Classement des journées : volume et résultat
+input int             InpVBDLookback    = 20;          // Journées de référence du volume relatif
+input double          InpVBDHighVol     = 1.2;         // Forte activité : volume >= x médiane
+input double          InpVBDLowVol      = 0.8;         // Faible activité : volume < x médiane
+input double          InpVBDStrongBody  = 0.6;         // Expansion : corps >= x ATR journalier
+input double          InpVBDWeakBody    = 0.35;        // Effort sans résultat : corps < x ATR journalier
+
+input group "=== LECTURE ==="
+input bool            InpShowReading    = true;        // Bloc Lecture du tableau de bord
+input ENUM_TIMEFRAMES InpContextTF1     = PERIOD_H4;   // Contexte : unité 1
+input ENUM_TIMEFRAMES InpContextTF2     = PERIOD_H1;   // Contexte : unité 2 (Actuelle = désactivée)
+input int             InpAcceptBars     = 4;           // Setup 2 : clôtures au-delà de la zone (acceptation)
+input int             InpReentryBars    = 12;          // Setup 3 : barres hors de la zone de valeur avant le retour
+input bool            InpAlertSetups    = false;       // Alerte quand un setup apparaît
 
 input group "=== ALERTES ==="
 input bool            InpAlertApproach  = true;        // Approche d'une zone (une fois par visite)
@@ -153,6 +204,9 @@ double          g_BufS1Hi[];
 double          g_BufS1Lo[];
 double          g_BufR1Force[];
 double          g_BufS1Force[];
+double          g_BufPOC[];
+double          g_BufVAH[];
+double          g_BufVAL[];
 
 string          g_Symbol;
 int             g_Digits;
@@ -175,6 +229,36 @@ datetime        g_DayStart = 0, g_WeekStart = 0;
 datetime        g_LastCalcBar = 0;
 bool            g_NeedCalc    = true;
 uint            g_LastPanelMs = 0;
+
+// --- Profil de volume composite et de la veille ---
+double          g_VPVol[];             // volume par pas de prix
+double          g_VPLo0     = 0;       // prix du bas du premier pas
+double          g_VPBin     = 0;       // pas de prix
+datetime        g_VPStart   = 0;       // début du profil composite
+double          g_POC = 0, g_VAH = 0, g_VAL = 0;
+double          g_HVN[];               // centres des nœuds de forte activité
+double          g_LVN[];               // centres des creux d'activité
+double          g_PrevPOC = 0, g_PrevVAH = 0, g_PrevVAL = 0;
+
+// --- Volume par journée ---
+datetime        g_DayTime[];           // ouverture des journées classées
+int             g_DayType[];           // ENUM_DAY_TYPE
+double          g_DayRel[];            // volume / médiane des journées précédentes
+double          g_DayBody[];           // corps / ATR journalier (signé)
+double          g_DayHigh[];
+double          g_TodayRel  = 0;       // volume du jour à cette heure / médiane à la même heure
+
+// --- Contexte et setups ---
+string          g_ContextText = "";
+int             g_BarSetup   = 0;      // setup 2 ou 3 détecté à la clôture (0 : aucun)
+string          g_BarSetupText = "";
+int             g_BarSetupDir = 0;
+double          g_BarSetupStop = 0, g_BarSetupTarget = 0, g_BarSetupMid = 0;
+int             g_SetupId    = 0;      // setup affiché (1, 2, 3 ou 0)
+string          g_SetupText  = "";
+int             g_SetupDir   = 0;
+double          g_SetupStop  = 0, g_SetupTarget = 0;
+string          g_SetupKey   = "";
 
 int             g_ApproachState[];     // 0 loin, 1 proche ou dans la zone (par zone)
 string          g_AlertEvent[ALERT_MEMORY];
@@ -202,6 +286,12 @@ int OnInit()
       Print("SRZones : paramètres de zones invalides (écart > 0, distance > 0, zones par côté entre 1 et 8)");
       return(INIT_PARAMETERS_INCORRECT);
    }
+   if(InpVPDays < 1 || InpVPBinATR <= 0 || InpValueAreaPct < 10 || InpValueAreaPct > 100 || InpVBDLookback < 5
+      || InpAcceptBars < 1 || InpReentryBars < 1)
+   {
+      Print("SRZones : paramètres de volume invalides (journées >= 1, pas > 0, zone de valeur 10-100 %, référence >= 5 journées)");
+      return(INIT_PARAMETERS_INCORRECT);
+   }
 
    BuildTimeframes();
 
@@ -212,7 +302,10 @@ int OnInit()
    SetIndexBuffer(3, g_BufS1Lo,    INDICATOR_DATA);
    SetIndexBuffer(4, g_BufR1Force, INDICATOR_DATA);
    SetIndexBuffer(5, g_BufS1Force, INDICATOR_DATA);
-   for(int p = 0; p < 6; p++)
+   SetIndexBuffer(6, g_BufPOC,     INDICATOR_DATA);
+   SetIndexBuffer(7, g_BufVAH,     INDICATOR_DATA);
+   SetIndexBuffer(8, g_BufVAL,     INDICATOR_DATA);
+   for(int p = 0; p < 9; p++)
       PlotIndexSetDouble(p, PLOT_EMPTY_VALUE, EMPTY_VALUE);
    IndicatorSetInteger(INDICATOR_DIGITS, g_Digits);
    IndicatorSetString(INDICATOR_SHORTNAME, "SRZones");
@@ -281,7 +374,8 @@ int OnCalculate(const int rates_total,
          SelectZones(close[last]);
          if(ShowChart())
             DrawAll();
-         // Alertes de clôture sur la barre qui vient de se fermer
+         // Setups 2 et 3 (sur clôtures) et alertes de clôture sur la barre qui vient de se fermer
+         ComputeBarSetups(high, low, close, last - 1);
          if(newBar && prev_calculated > 0)
             CheckCloseAlerts(high, low, close, last - 1);
       }
@@ -297,6 +391,7 @@ int OnCalculate(const int rates_total,
       {
          g_BufR1Lo[i] = EMPTY_VALUE; g_BufR1Hi[i] = EMPTY_VALUE; g_BufR1Force[i] = EMPTY_VALUE;
          g_BufS1Hi[i] = EMPTY_VALUE; g_BufS1Lo[i] = EMPTY_VALUE; g_BufS1Force[i] = EMPTY_VALUE;
+         g_BufPOC[i]  = EMPTY_VALUE; g_BufVAH[i]  = EMPTY_VALUE; g_BufVAL[i]     = EMPTY_VALUE;
          continue;
       }
       FillBuffers(i);
@@ -314,6 +409,7 @@ int OnCalculate(const int rates_total,
             DrawAll();
       }
       CheckTickAlerts(price);
+      UpdateSetup(price, close, last);
       if(ShowPanel() && (GetTickCount() - g_LastPanelMs > 250 || newBar))
       {
          UpdatePanel(price);
@@ -455,33 +551,41 @@ bool CollectPivots(const int tfIndex, Pivot &piv[])
    int from      = MathMax(N, InpATRPeriod + 1);
    for(int i = from; i <= lastClose - N; i++)
    {
-      if(atr[i] <= 0)
+      double swingHigh, swingLow;
+      if(!PivotAt(r, atr, i, N, swingHigh, swingLow))
          continue;
-      bool isHigh = true, isLow = true;
-      double lowest = r[i].low, highest = r[i].high;
-      for(int k = 1; k <= N; k++)
-      {
-         // Égalités : le premier extrême l'emporte
-         if(r[i - k].high >= r[i].high || r[i + k].high > r[i].high) isHigh = false;
-         if(r[i - k].low  <= r[i].low  || r[i + k].low  < r[i].low)  isLow  = false;
-         lowest  = MathMin(lowest,  MathMin(r[i - k].low,  r[i + k].low));
-         highest = MathMax(highest, MathMax(r[i - k].high, r[i + k].high));
-      }
       double age   = (double)(lastClose - i);
       double decay = MathPow(0.5, age / InpHalfLifeBars);
-      if(isHigh)
-      {
-         double swing = (r[i].high - lowest) / atr[i];
-         if(swing >= InpMinSwingATR)
-            AddPivot(piv, r[i].high, r[i].time, +1, g_TFWeight[tfIndex] * decay * (1.0 + MathMin(swing, 3.0) / 3.0), tfIndex);
-      }
-      if(isLow)
-      {
-         double swing = (highest - r[i].low) / atr[i];
-         if(swing >= InpMinSwingATR)
-            AddPivot(piv, r[i].low, r[i].time, -1, g_TFWeight[tfIndex] * decay * (1.0 + MathMin(swing, 3.0) / 3.0), tfIndex);
-      }
+      if(swingHigh >= InpMinSwingATR)
+         AddPivot(piv, r[i].high, r[i].time, +1, g_TFWeight[tfIndex] * decay * (1.0 + MathMin(swingHigh, 3.0) / 3.0), tfIndex);
+      if(swingLow >= InpMinSwingATR)
+         AddPivot(piv, r[i].low, r[i].time, -1, g_TFWeight[tfIndex] * decay * (1.0 + MathMin(swingLow, 3.0) / 3.0), tfIndex);
    }
+   return(true);
+}
+
+//! Pivot à la barre i : sommet et / ou creux de N barres de chaque côté
+//! @param swingHigh amplitude du sommet (x ATR), -1 si la barre n'est pas un sommet
+//! @param swingLow  amplitude du creux (x ATR), -1 si la barre n'est pas un creux
+//! @return false si l'ATR n'est pas disponible
+bool PivotAt(const MqlRates &r[], const double &atr[], const int i, const int N, double &swingHigh, double &swingLow)
+{
+   swingHigh = -1;
+   swingLow  = -1;
+   if(atr[i] <= 0)
+      return(false);
+   bool isHigh = true, isLow = true;
+   double lowest = r[i].low, highest = r[i].high;
+   for(int k = 1; k <= N; k++)
+   {
+      // Égalités : le premier extrême l'emporte
+      if(r[i - k].high >= r[i].high || r[i + k].high > r[i].high) isHigh = false;
+      if(r[i - k].low  <= r[i].low  || r[i + k].low  < r[i].low)  isLow  = false;
+      lowest  = MathMin(lowest,  MathMin(r[i - k].low,  r[i + k].low));
+      highest = MathMax(highest, MathMax(r[i - k].high, r[i + k].high));
+   }
+   if(isHigh) swingHigh = (r[i].high - lowest) / atr[i];
+   if(isLow)  swingLow  = (highest - r[i].low) / atr[i];
    return(true);
 }
 
@@ -717,6 +821,11 @@ bool ComputeZones(const double price)
 
    ResetApproachState(price);
    ComputePeriodLevels();
+   // Volume et contexte : un historique manquant ne bloque pas les zones
+   ComputeVolumeProfiles();
+   if(InpShowVolumeByDate)
+      ComputeDays();
+   ComputeContext(price);
    return(true);
 }
 
@@ -876,6 +985,9 @@ void FillBuffers(const int i)
    g_BufS1Hi[i]    = hasS ? g_Zones[g_Sup[0]].hi    : EMPTY_VALUE;
    g_BufS1Lo[i]    = hasS ? g_Zones[g_Sup[0]].lo    : EMPTY_VALUE;
    g_BufS1Force[i] = hasS ? g_Zones[g_Sup[0]].force : EMPTY_VALUE;
+   g_BufPOC[i]     = (g_POC > 0) ? g_POC : EMPTY_VALUE;
+   g_BufVAH[i]     = (g_POC > 0) ? g_VAH : EMPTY_VALUE;
+   g_BufVAL[i]     = (g_POC > 0) ? g_VAL : EMPTY_VALUE;
 }
 
 //+------------------------------------------------------------------+
@@ -910,6 +1022,7 @@ void DrawAll()
 {
    ObjectsDeleteAll(0, ZONE_PREFIX);
    ObjectsDeleteAll(0, LEVEL_PREFIX);
+   ObjectsDeleteAll(0, VP_PREFIX);
    datetime right = TimeCurrent() + (datetime)(InpExtendBars * PeriodSeconds(_Period));
    color bg = (color)ChartGetInteger(0, CHART_COLOR_BACKGROUND);
 
@@ -946,6 +1059,9 @@ void DrawAll()
          ObjectSetString(0, name, OBJPROP_TOOLTIP, "Chiffre rond " + DoubleToString(lvl, g_Digits));
       }
    }
+   DrawVolume(right, bg);
+   if(InpShowVolumeByDate)
+      DrawDayMarks();
    g_DrawSignature = SelectionSignature();
    ChartRedraw();
 }
@@ -967,13 +1083,17 @@ void DrawZone(const string tag, const Zone &z, const color base, const color bg,
                               z.pivots, z.highs, z.lows, ZoneTFText(z), TFName(g_RefTF), z.tests, z.rejects,
                               (z.lastTest > 0 ? ", dernier " + TimeToString(z.lastTest, TIME_DATE | TIME_MINUTES) : ""),
                               flip, (z.round ? "\nContient un chiffre rond" : ""));
+   string vol = ZoneVolumeTags(z);
+   if(vol != "")
+      tip += "\nVolume (profil " + IntegerToString(InpVPDays) + " j) :" + vol;
    ObjectSetString(0, name, OBJPROP_TOOLTIP, tip);
 
    if(!InpShowLabels)
       return;
    string lbl  = name + "_T";
-   string text = StringFormat("%s  F%d  %s%s", (tag == "Z" ? "Prix dans la zone" : tag), z.force,
-                              ZoneTFText(z), (z.highs > 0 && z.lows > 0 ? "  flip" : ""));
+   string text = StringFormat("%s  F%d  %s%s%s", (tag == "Z" ? "Prix dans la zone" : tag), z.force,
+                              ZoneTFText(z), (z.highs > 0 && z.lows > 0 ? "  flip" : ""),
+                              (vol != "" ? "  |" + vol : ""));
    ObjectCreate(0, lbl, OBJ_TEXT, 0, right, (z.lo + z.hi) / 2.0);
    ObjectSetString(0, lbl, OBJPROP_TEXT, text);
    ObjectSetString(0, lbl, OBJPROP_FONT, "Arial");
@@ -1124,11 +1244,36 @@ void UpdatePanel(const double price)
       PanelRow(row, StringFormat("Veille  H %s  B %s", DoubleToString(g_PDH, g_Digits), DoubleToString(g_PDL, g_Digits)), clrSilver);
       PanelRow(row, StringFormat("Semaine H %s  B %s", DoubleToString(g_PWH, g_Digits), DoubleToString(g_PWL, g_Digits)), clrSilver);
    }
+   if(g_POC > 0)
+      PanelRow(row, StringFormat("Profil %dj POC %s VAH %s VAL %s", InpVPDays, DoubleToString(g_POC, g_Digits),
+                                 DoubleToString(g_VAH, g_Digits), DoubleToString(g_VAL, g_Digits)), InpPOCColor);
+   if(InpShowPrevDayProfile && g_PrevPOC > 0)
+      PanelRow(row, StringFormat("Veille   POC %s VAH %s VAL %s", DoubleToString(g_PrevPOC, g_Digits),
+                                 DoubleToString(g_PrevVAH, g_Digits), DoubleToString(g_PrevVAL, g_Digits)), clrSilver);
+
+   // Lecture en quatre niveaux : contexte, localisation, participation, setup et exécution
+   if(InpShowReading)
+   {
+      PanelRow(row, "--- Lecture ---", clrGold);
+      PanelRow(row, "Contexte    " + g_ContextText, clrWhiteSmoke);
+      PanelRow(row, "Lieu        " + LocationText(price), clrWhiteSmoke);
+      PanelRow(row, "Volume      " + ParticipationText(), clrWhiteSmoke);
+      color sc = (g_SetupDir > 0) ? InpSupportColor : (g_SetupDir < 0 ? InpResistanceColor : clrGray);
+      PanelRow(row, "Setup       " + (g_SetupId > 0 ? g_SetupText : "aucun : attendre le prix sur une zone"), sc);
+      if(g_SetupId > 0 && g_SetupStop > 0 && g_SetupTarget > 0)
+      {
+         double risk = MathAbs(price - g_SetupStop);
+         double gain = (g_SetupDir > 0) ? g_SetupTarget - price : price - g_SetupTarget;
+         PanelRow(row, StringFormat("Exécution   %s stop %s obj. %s R/R %s", (g_SetupDir > 0 ? "achat" : "vente"),
+                                    DoubleToString(g_SetupStop, g_Digits), DoubleToString(g_SetupTarget, g_Digits),
+                                    (risk > 0 && gain > 0 ? DoubleToString(gain / risk, 1) : "-")), sc);
+      }
+   }
    PanelRow(row, "Dernier : " + g_LastEventText, clrSilver);
 
    for(int k = row; k < PANEL_ROWS; k++)
       ObjectSetString(0, PANEL_PREFIX + "R" + IntegerToString(k), OBJPROP_TEXT, " ");
-   int width = (int)MathRound(InpFontSize * 0.75 * 46) + 20;
+   int width = (int)MathRound(InpFontSize * 0.75 * 56) + 20;
    ObjectSetInteger(0, PANEL_PREFIX + "Bg", OBJPROP_XSIZE, width);
    ObjectSetInteger(0, PANEL_PREFIX + "Bg", OBJPROP_YSIZE, 14 + row * (InpFontSize + 7));
    ChartRedraw();
@@ -1237,7 +1382,14 @@ void CheckCloseAlerts(const double &high[], const double &low[], const double &c
 //! pendant le délai de répétition
 void SendAlert(const string event, const Zone &z)
 {
-   double   mid = (z.lo + z.hi) / 2.0;
+   string zoneText = StringFormat("%s-%s (force %d, %s%s)", DoubleToString(z.lo, g_Digits),
+                                  DoubleToString(z.hi, g_Digits), z.force, ZoneTFText(z), ZoneVolumeTags(z));
+   SendAlertAt(event, (z.lo + z.hi) / 2.0, zoneText);
+}
+
+//! Envoie une alerte pour un événement à un prix donné (anti-répétition par événement et par prix)
+void SendAlertAt(const string event, const double mid, const string detail)
+{
    datetime now = TimeCurrent();
    for(int k = 0; k < ALERT_MEMORY; k++)
       if(g_AlertEvent[k] == event && MathAbs(g_AlertPrice[k] - mid) < 0.5 * g_RefATR
@@ -1248,9 +1400,7 @@ void SendAlert(const string event, const Zone &z)
    g_AlertTime[g_AlertNext]  = now;
    g_AlertNext = (g_AlertNext + 1) % ALERT_MEMORY;
 
-   string zoneText = StringFormat("%s-%s (force %d, %s)", DoubleToString(z.lo, g_Digits),
-                                  DoubleToString(z.hi, g_Digits), z.force, ZoneTFText(z));
-   string msg = StringFormat("[%s %s] %s %s", g_Symbol, TFName((ENUM_TIMEFRAMES)_Period), event, zoneText);
+   string msg = StringFormat("[%s %s] %s %s", g_Symbol, TFName((ENUM_TIMEFRAMES)_Period), event, detail);
    g_LastEventText = event + " " + TimeToString(now, TIME_MINUTES);
    Print("SRZones : ", msg);
 
@@ -1263,5 +1413,658 @@ void SendAlert(const string event, const Zone &z)
       Print("SRZones : notification impossible (", GetLastError(), "), vérifier le MetaQuotes ID dans Outils > Options > Notifications");
    if(InpAlertEmail && !SendMail("SRZones " + g_Symbol, msg))
       Print("SRZones : e-mail impossible (", GetLastError(), "), vérifier Outils > Options > E-mail");
+}
+
+//+------------------------------------------------------------------+
+//| Profil de volume                                                  |
+//+------------------------------------------------------------------+
+//! Le volume est le tick volume des barres M1 du courtier : il décrit l'activité de son flux,
+//! pas les volumes centralisés du marché de l'or (futures COMEX).
+
+//! Ouverture de la n-ième journée de semaine en partant de la plus récente (n = 1 : la journée
+//! en cours). Les barres du samedi et du dimanche (quelques heures chez certains courtiers) ne
+//! comptent pas comme des journées.
+datetime WeekdayStart(const int n)
+{
+   MqlRates d[];
+   int m = CopyRates(g_Symbol, PERIOD_D1, 0, n + 10, d);
+   int count = 0;
+   for(int i = m - 1; i >= 0; i--)
+   {
+      MqlDateTime t;
+      TimeToStruct(d[i].time, t);
+      if(t.day_of_week == 0 || t.day_of_week == 6)
+         continue;
+      count++;
+      if(count == n)
+         return(d[i].time);
+   }
+   return(0);
+}
+
+//! Construit un profil : le tick volume de chaque barre M1 fermée de [from, to] est réparti
+//! également sur les pas de prix entre son plus bas et son plus haut
+//! @return false si aucune barre
+bool BuildProfile(const datetime from, const datetime to, const double bin, double &vol[], double &lo0)
+{
+   MqlRates r[];
+   int m = CopyRates(g_Symbol, PERIOD_M1, from, to, r);
+   if(m <= 0 || bin <= 0)
+      return(false);
+   double mn = DBL_MAX, mx = -DBL_MAX;
+   for(int i = 0; i < m; i++)
+   {
+      mn = MathMin(mn, r[i].low);
+      mx = MathMax(mx, r[i].high);
+   }
+   lo0 = MathFloor(mn / bin) * bin;
+   int n = (int)MathFloor((mx - lo0) / bin) + 1;
+   ArrayResize(vol, n);
+   ArrayInitialize(vol, 0);
+   for(int i = 0; i < m; i++)
+   {
+      int a = (int)MathFloor((r[i].low - lo0) / bin);
+      int b = (int)MathFloor((r[i].high - lo0) / bin);
+      a = MathMax(0, MathMin(n - 1, a));
+      b = MathMax(a, MathMin(n - 1, b));
+      double v = (double)r[i].tick_volume / (b - a + 1);
+      for(int j = a; j <= b; j++)
+         vol[j] += v;
+   }
+   return(true);
+}
+
+//! POC (pas le plus actif), zone de valeur (InpValueAreaPct % du volume, étendue depuis le POC
+//! du côté le plus actif), HVN et LVN (extrêmes locaux du profil lissé sur 5 pas, dans une
+//! fenêtre de 0,5 ATR ; HVN au-dessus de la moyenne, LVN sous la moitié de la moyenne et entre
+//! deux HVN)
+//! @return false si le profil est vide
+bool ProfileLevels(const double &vol[], const double lo0, const double bin, double &poc, double &vah, double &val,
+                   double &hvn[], double &lvn[])
+{
+   int n = ArraySize(vol);
+   ArrayResize(hvn, 0);
+   ArrayResize(lvn, 0);
+   double total = 0;
+   int p = 0;
+   for(int i = 0; i < n; i++)
+   {
+      total += vol[i];
+      if(vol[i] > vol[p])
+         p = i;
+   }
+   if(total <= 0)
+      return(false);
+   double sum = vol[p], target = total * InpValueAreaPct / 100.0;
+   int up = p + 1, dn = p - 1;
+   while(sum < target && (up < n || dn >= 0))
+   {
+      double vu = (up < n) ? vol[up] : -1;
+      double vd = (dn >= 0) ? vol[dn] : -1;
+      if(vu >= vd) { sum += vu; up++; }
+      else         { sum += vd; dn--; }
+   }
+   poc = lo0 + (p + 0.5) * bin;
+   vah = lo0 + up * bin;
+   val = lo0 + (dn + 1) * bin;
+
+   // Lissage sur 5 pas
+   double s[];
+   ArrayResize(s, n);
+   double mean = 0;
+   for(int i = 0; i < n; i++)
+   {
+      double acc = 0;
+      int    cnt = 0;
+      for(int j = MathMax(0, i - 2); j <= MathMin(n - 1, i + 2); j++) { acc += vol[j]; cnt++; }
+      s[i] = acc / cnt;
+      mean += s[i] / n;
+   }
+   int k = (int)MathMax(2, MathRound(0.5 / InpVPBinATR));
+   int hIdx[], lIdx[];
+   ArrayResize(hIdx, 0);
+   ArrayResize(lIdx, 0);
+   int firstH = -1, lastH = -1;
+   for(int i = 0; i < n; i++)
+   {
+      bool isMax = true, isMin = true;
+      for(int j = MathMax(0, i - k); j <= MathMin(n - 1, i + k); j++)
+      {
+         if(j == i) continue;
+         // Égalités : le premier extrême l'emporte, comme pour les pivots
+         if(j < i) { if(s[j] >= s[i]) isMax = false; if(s[j] <= s[i]) isMin = false; }
+         else      { if(s[j] >  s[i]) isMax = false; if(s[j] <  s[i]) isMin = false; }
+      }
+      if(isMax && s[i] >= mean)
+      {
+         int m = ArraySize(hIdx);
+         ArrayResize(hIdx, m + 1);
+         hIdx[m] = i;
+         if(firstH < 0) firstH = i;
+         lastH = i;
+      }
+      if(isMin && s[i] <= 0.5 * mean)
+      {
+         int m = ArraySize(lIdx);
+         ArrayResize(lIdx, m + 1);
+         lIdx[m] = i;
+      }
+   }
+   // HVN les plus actifs, LVN les plus creux (entre deux HVN), MAX_NODES au plus
+   SortNodes(hIdx, s, false);
+   for(int i = 0; i < ArraySize(hIdx) && ArraySize(hvn) < MAX_NODES; i++)
+   {
+      int m = ArraySize(hvn);
+      ArrayResize(hvn, m + 1);
+      hvn[m] = lo0 + (hIdx[i] + 0.5) * bin;
+   }
+   SortNodes(lIdx, s, true);
+   for(int i = 0; i < ArraySize(lIdx) && ArraySize(lvn) < MAX_NODES; i++)
+   {
+      if(lIdx[i] <= firstH || lIdx[i] >= lastH)
+         continue;
+      int m = ArraySize(lvn);
+      ArrayResize(lvn, m + 1);
+      lvn[m] = lo0 + (lIdx[i] + 0.5) * bin;
+   }
+   return(true);
+}
+
+//! Tri stable d'index de pas par volume lissé (croissant ou décroissant)
+void SortNodes(int &idx[], const double &s[], const bool ascending)
+{
+   for(int a = 1; a < ArraySize(idx); a++)
+   {
+      int v = idx[a];
+      int b = a - 1;
+      while(b >= 0 && (ascending ? s[idx[b]] > s[v] : s[idx[b]] < s[v]))
+      {
+         idx[b + 1] = idx[b];
+         b--;
+      }
+      idx[b + 1] = v;
+   }
+}
+
+//! Profil composite des InpVPDays dernières journées et profil de la veille
+void ComputeVolumeProfiles()
+{
+   g_POC = 0; g_VAH = 0; g_VAL = 0; g_PrevPOC = 0; g_PrevVAH = 0; g_PrevVAL = 0;
+   ArrayResize(g_HVN, 0);
+   ArrayResize(g_LVN, 0);
+   ArrayResize(g_VPVol, 0);
+   if(!InpShowVolumeProfile && !InpShowReading)
+      return;
+   g_VPBin = InpVPBinATR * g_RefATR;
+   datetime to = iTime(g_Symbol, PERIOD_M1, 0) - 1;   // barres M1 fermées seulement
+   g_VPStart   = WeekdayStart(InpVPDays);
+   if(g_VPStart > 0 && BuildProfile(g_VPStart, to, g_VPBin, g_VPVol, g_VPLo0))
+      if(!ProfileLevels(g_VPVol, g_VPLo0, g_VPBin, g_POC, g_VAH, g_VAL, g_HVN, g_LVN))
+         g_POC = 0;
+   if(InpShowPrevDayProfile)
+   {
+      datetime today = WeekdayStart(1), prev = WeekdayStart(2);
+      double vol[], lo0, hv[], lv[];
+      if(prev > 0 && today > prev && BuildProfile(prev, today - 1, g_VPBin, vol, lo0))
+         if(!ProfileLevels(vol, lo0, g_VPBin, g_PrevPOC, g_PrevVAH, g_PrevVAL, hv, lv))
+            g_PrevPOC = 0;
+   }
+}
+
+//! Nœuds de volume qui tombent dans une zone (à un demi-pas près) : POC, VAH, VAL, HVN, LVN
+string ZoneVolumeTags(const Zone &z)
+{
+   if(g_POC <= 0 || g_VPBin <= 0)
+      return("");
+   double e = g_VPBin / 2.0;
+   string t = "";
+   if(g_POC >= z.lo - e && g_POC <= z.hi + e) t += " POC";
+   if(g_VAH >= z.lo - e && g_VAH <= z.hi + e) t += " VAH";
+   if(g_VAL >= z.lo - e && g_VAL <= z.hi + e) t += " VAL";
+   for(int i = 0; i < ArraySize(g_HVN); i++)
+      if(g_HVN[i] >= z.lo - e && g_HVN[i] <= z.hi + e) { t += " HVN"; break; }
+   for(int i = 0; i < ArraySize(g_LVN); i++)
+      if(g_LVN[i] >= z.lo - e && g_LVN[i] <= z.hi + e) { t += " LVN"; break; }
+   return(t);
+}
+
+//! Dessine l'histogramme du profil composite à droite, ses niveaux et ceux de la veille
+void DrawVolume(const datetime right, const color bg)
+{
+   if(!InpShowVolumeProfile || g_POC <= 0)
+      return;
+   int n = ArraySize(g_VPVol);
+   int rowBins = (int)MathCeil((double)n / VP_DRAW_ROWS);
+   if(rowBins < 1) rowBins = 1;
+   double maxRow = 0;
+   for(int a = 0; a < n; a += rowBins)
+   {
+      double v = 0;
+      for(int j = a; j < MathMin(n, a + rowBins); j++) v += g_VPVol[j];
+      maxRow = MathMax(maxRow, v);
+   }
+   if(maxRow <= 0)
+      return;
+   int sec = PeriodSeconds(_Period);
+   for(int a = 0; a < n; a += rowBins)
+   {
+      double v = 0;
+      for(int j = a; j < MathMin(n, a + rowBins); j++) v += g_VPVol[j];
+      if(v <= 0)
+         continue;
+      double lo = g_VPLo0 + a * g_VPBin;
+      double hi = g_VPLo0 + MathMin(n, a + rowBins) * g_VPBin;
+      int    len = (int)MathMax(1, MathRound(InpVPWidthBars * v / maxRow));
+      bool   inVA  = (hi > g_VAL && lo < g_VAH);
+      bool   isPOC = (g_POC >= lo && g_POC < hi);
+      string name = VP_PREFIX + "H" + IntegerToString(a);
+      ObjectCreate(0, name, OBJ_RECTANGLE, 0, right - (datetime)(len * sec), hi, right, lo);
+      ObjectSetInteger(0, name, OBJPROP_COLOR, isPOC ? InpPOCColor : Blend(InpVPColor, bg, inVA ? 0.45 : 0.22));
+      ObjectSetInteger(0, name, OBJPROP_FILL, true);
+      ObjectSetInteger(0, name, OBJPROP_BACK, true);
+      ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
+   }
+   string days = IntegerToString(InpVPDays) + "j";
+   DrawVPLine("POC", g_POC, g_VPStart, right, InpPOCColor, STYLE_SOLID, "POC " + days);
+   DrawVPLine("VAH", g_VAH, g_VPStart, right, InpVPColor, STYLE_DASH, "VAH " + days);
+   DrawVPLine("VAL", g_VAL, g_VPStart, right, InpVPColor, STYLE_DASH, "VAL " + days);
+   for(int i = 0; i < ArraySize(g_HVN); i++)
+      DrawVPMark("HVN" + IntegerToString(i), g_HVN[i], right, "HVN", Blend(InpVPColor, bg, 0.9));
+   for(int i = 0; i < ArraySize(g_LVN); i++)
+      DrawVPMark("LVN" + IntegerToString(i), g_LVN[i], right, "LVN", Blend(InpLevelColor, bg, 0.9));
+   if(InpShowPrevDayProfile && g_PrevPOC > 0)
+   {
+      datetime today = WeekdayStart(1);
+      DrawVPLine("PPOC", g_PrevPOC, today, right, InpPOCColor, STYLE_DOT, "POC J-1");
+      DrawVPLine("PVAH", g_PrevVAH, today, right, InpLevelColor, STYLE_DOT, "VAH J-1");
+      DrawVPLine("PVAL", g_PrevVAL, today, right, InpLevelColor, STYLE_DOT, "VAL J-1");
+   }
+}
+
+//! Ligne horizontale d'un niveau de volume, avec son nom à gauche
+void DrawVPLine(const string tag, const double price, const datetime from, const datetime right,
+                const color clr, const ENUM_LINE_STYLE style, const string text)
+{
+   if(price <= 0 || from <= 0)
+      return;
+   string name = VP_PREFIX + "L" + tag;
+   ObjectCreate(0, name, OBJ_TREND, 0, from, price, right, price);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+   ObjectSetInteger(0, name, OBJPROP_STYLE, style);
+   ObjectSetInteger(0, name, OBJPROP_RAY_RIGHT, false);
+   ObjectSetInteger(0, name, OBJPROP_BACK, true);
+   ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
+   ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
+   ObjectSetString(0, name, OBJPROP_TOOLTIP, text + " " + DoubleToString(price, g_Digits));
+   string lbl = name + "_T";
+   ObjectCreate(0, lbl, OBJ_TEXT, 0, from, price);
+   ObjectSetString(0, lbl, OBJPROP_TEXT, text);
+   ObjectSetString(0, lbl, OBJPROP_FONT, "Arial");
+   ObjectSetInteger(0, lbl, OBJPROP_FONTSIZE, 7);
+   ObjectSetInteger(0, lbl, OBJPROP_COLOR, clr);
+   ObjectSetInteger(0, lbl, OBJPROP_ANCHOR, ANCHOR_LEFT_LOWER);
+   ObjectSetInteger(0, lbl, OBJPROP_SELECTABLE, false);
+   ObjectSetInteger(0, lbl, OBJPROP_HIDDEN, true);
+}
+
+//! Marque d'un HVN ou d'un LVN à droite de l'histogramme
+void DrawVPMark(const string tag, const double price, const datetime right, const string text, const color clr)
+{
+   string name = VP_PREFIX + "M" + tag;
+   ObjectCreate(0, name, OBJ_TEXT, 0, right, price);
+   ObjectSetString(0, name, OBJPROP_TEXT, " " + text);
+   ObjectSetString(0, name, OBJPROP_FONT, "Arial");
+   ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 7);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+   ObjectSetInteger(0, name, OBJPROP_ANCHOR, ANCHOR_LEFT);
+   ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
+   ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
+   ObjectSetString(0, name, OBJPROP_TOOLTIP, text + " " + DoubleToString(price, g_Digits));
+}
+
+//+------------------------------------------------------------------+
+//| Volume par journée                                                |
+//+------------------------------------------------------------------+
+//! Médiane d'un tableau (copie triée)
+double Median(const double &v[])
+{
+   int n = ArraySize(v);
+   if(n == 0)
+      return(0);
+   double c[];
+   ArrayCopy(c, v);
+   ArraySort(c);
+   return((n % 2 == 1) ? c[n / 2] : (c[n / 2 - 1] + c[n / 2]) / 2.0);
+}
+
+//! Journée de semaine (ni samedi ni dimanche)
+bool IsWeekday(const datetime t)
+{
+   MqlDateTime s;
+   TimeToStruct(t, s);
+   return(s.day_of_week != 0 && s.day_of_week != 6);
+}
+
+//! Classe les DAYS_SHOWN dernières journées fermées : volume relatif (à la médiane des
+//! InpVBDLookback journées précédentes) et corps de la bougie (en ATR journalier connu la veille).
+//! Calcule aussi le volume du jour en cours rapporté à celui des journées précédentes à la même heure.
+void ComputeDays()
+{
+   ArrayResize(g_DayTime, 0); ArrayResize(g_DayType, 0); ArrayResize(g_DayRel, 0);
+   ArrayResize(g_DayBody, 0); ArrayResize(g_DayHigh, 0);
+   g_TodayRel = 0;
+   MqlRates all[];
+   int m = CopyRates(g_Symbol, PERIOD_D1, 0, 2 * (InpVBDLookback + DAYS_SHOWN + InpATRPeriod) + 10, all);
+   if(m <= 0)
+      return;
+   // Journées de semaine seulement
+   MqlRates d[];
+   int n = 0;
+   ArrayResize(d, m);
+   for(int i = 0; i < m; i++)
+      if(IsWeekday(all[i].time))
+         d[n++] = all[i];
+   ArrayResize(d, n);
+   if(n < InpATRPeriod + 3)
+      return;
+   double atr[];
+   ComputeATR(d, atr);
+   for(int s = DAYS_SHOWN; s >= 1; s--)
+   {
+      int i = n - 1 - s;                 // n - 1 : journée en cours
+      if(i < InpATRPeriod + 1 || i - 5 < 0)
+         continue;
+      double v[];
+      int cnt = 0;
+      for(int j = MathMax(0, i - InpVBDLookback); j < i; j++)
+      {
+         ArrayResize(v, cnt + 1);
+         v[cnt++] = (double)d[j].tick_volume;
+      }
+      double med = Median(v);
+      double a   = atr[i - 1];
+      if(med <= 0 || a <= 0)
+         continue;
+      double rel  = d[i].tick_volume / med;
+      double body = (d[i].close - d[i].open) / a;
+      int type = DAY_NORMAL;
+      if(rel < InpVBDLowVol)
+         type = DAY_LOW;
+      else if(rel >= InpVBDHighVol && MathAbs(body) >= InpVBDStrongBody)
+         type = (body > 0) ? DAY_EXP_UP : DAY_EXP_DOWN;
+      else if(rel >= InpVBDHighVol && MathAbs(body) < InpVBDWeakBody)
+         type = DAY_EFFORT;
+      int k = ArraySize(g_DayTime);
+      ArrayResize(g_DayTime, k + 1); ArrayResize(g_DayType, k + 1); ArrayResize(g_DayRel, k + 1);
+      ArrayResize(g_DayBody, k + 1); ArrayResize(g_DayHigh, k + 1);
+      g_DayTime[k] = d[i].time; g_DayType[k] = type; g_DayRel[k] = rel;
+      g_DayBody[k] = body;      g_DayHigh[k] = d[i].high;
+   }
+   // Jour en cours : volume jusqu'à maintenant contre les journées précédentes à la même heure (M15)
+   datetime today   = d[n - 1].time;
+   int      elapsed = (int)(TimeCurrent() - today);
+   MqlRates q[];
+   int nq = CopyRates(g_Symbol, PERIOD_M15, today - (datetime)((InpVBDLookback + 12) * 86400), TimeCurrent(), q);
+   if(nq <= 0 || elapsed <= 0)
+      return;
+   double now = 0;
+   for(int j = 0; j < nq; j++)
+      if(q[j].time >= today)
+         now += (double)q[j].tick_volume;
+   double v[];
+   int cnt = 0;
+   for(int i = n - 2; i >= MathMax(0, n - 1 - InpVBDLookback); i--)
+   {
+      double acc = 0;
+      for(int j = 0; j < nq; j++)
+         if(q[j].time >= d[i].time && q[j].time < d[i].time + elapsed)
+            acc += (double)q[j].tick_volume;
+      if(acc > 0)
+      {
+         ArrayResize(v, cnt + 1);
+         v[cnt++] = acc;
+      }
+   }
+   double med = Median(v);
+   if(med > 0)
+      g_TodayRel = now / med;
+}
+
+//! Nom court d'un type de journée
+string DayTypeText(const int type, const double rel)
+{
+   string t = "Normale";
+   switch(type)
+   {
+      case DAY_LOW:      t = "Faible";   break;
+      case DAY_EXP_UP:   t = "Exp. +";   break;
+      case DAY_EXP_DOWN: t = "Exp. -";   break;
+      case DAY_EFFORT:   t = "Effort";   break;
+   }
+   return(t + " x" + DoubleToString(rel, 1));
+}
+
+//! Marque chaque journée classée au-dessus de son plus haut
+void DrawDayMarks()
+{
+   if(PeriodSeconds(_Period) >= PeriodSeconds(PERIOD_D1))
+      return;
+   for(int k = 0; k < ArraySize(g_DayTime); k++)
+   {
+      color clr = clrSilver;
+      if(g_DayType[k] == DAY_EXP_UP)   clr = InpSupportColor;
+      if(g_DayType[k] == DAY_EXP_DOWN) clr = InpResistanceColor;
+      if(g_DayType[k] == DAY_EFFORT)   clr = InpActiveColor;
+      if(g_DayType[k] == DAY_LOW)      clr = clrGray;
+      string name = VP_PREFIX + "D" + IntegerToString(k);
+      ObjectCreate(0, name, OBJ_TEXT, 0, g_DayTime[k], g_DayHigh[k] + 0.3 * g_RefATR);
+      ObjectSetString(0, name, OBJPROP_TEXT, DayTypeText(g_DayType[k], g_DayRel[k]));
+      ObjectSetString(0, name, OBJPROP_FONT, "Arial");
+      ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 7);
+      ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+      ObjectSetInteger(0, name, OBJPROP_ANCHOR, ANCHOR_LEFT_LOWER);
+      ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
+      ObjectSetString(0, name, OBJPROP_TOOLTIP, StringFormat("Volume x%.2f la médiane des %d journées précédentes, corps %+.2f ATR journalier",
+                                                             g_DayRel[k], InpVBDLookback, g_DayBody[k]));
+   }
+}
+
+//! Participation : la veille et le jour en cours
+string ParticipationText()
+{
+   int k = ArraySize(g_DayTime) - 1;
+   string t = (k >= 0) ? "veille " + DayTypeText(g_DayType[k], g_DayRel[k]) : "veille ?";
+   if(g_TodayRel > 0)
+      t += StringFormat(" | jour x%.1f à cette heure", g_TodayRel);
+   return(t);
+}
+
+//+------------------------------------------------------------------+
+//| Contexte et setups                                                |
+//+------------------------------------------------------------------+
+//! Structure d'une unité de temps d'après ses deux derniers sommets et creux :
+//! plus hauts et plus bas croissants = haussier, décroissants = baissier, sinon range
+string StructureText(const ENUM_TIMEFRAMES tf)
+{
+   MqlRates r[];
+   int n = CopyRates(g_Symbol, tf, 0, 300, r);
+   if(n < 2 * InpPivotBars + InpATRPeriod + 10)
+      return(TFName(tf) + " ?");
+   double atr[];
+   ComputeATR(r, atr);
+   double hs[2], ls[2];
+   int nh = 0, nl = 0;
+   int N = InpPivotBars;
+   for(int i = n - 2 - N; i >= MathMax(N, InpATRPeriod + 1) && (nh < 2 || nl < 2); i--)
+   {
+      double swingHigh, swingLow;
+      if(!PivotAt(r, atr, i, N, swingHigh, swingLow))
+         continue;
+      if(swingHigh >= InpMinSwingATR && nh < 2) hs[nh++] = r[i].high;
+      if(swingLow  >= InpMinSwingATR && nl < 2) ls[nl++] = r[i].low;
+   }
+   if(nh < 2 || nl < 2)
+      return(TFName(tf) + " ?");
+   bool hh = hs[0] > hs[1], hl = ls[0] > ls[1];
+   if(hh && hl)   return(TFName(tf) + " haussier");
+   if(!hh && !hl) return(TFName(tf) + " baissier");
+   return(TFName(tf) + " range");
+}
+
+//! Contexte : structure des deux unités et position du prix par rapport à la zone de valeur
+void ComputeContext(const double price)
+{
+   g_ContextText = StructureText(InpContextTF1);
+   if(InpContextTF2 != PERIOD_CURRENT && InpContextTF2 != InpContextTF1)
+      g_ContextText += " · " + StructureText(InpContextTF2);
+   if(g_POC > 0)
+      g_ContextText += (price > g_VAH) ? " · prix > VAH" : (price < g_VAL ? " · prix < VAL" : " · dans la valeur");
+}
+
+//! Localisation : la zone où se trouve le prix, sinon les zones qui l'encadrent, et le nœud de
+//! volume le plus proche
+string LocationText(const double price)
+{
+   string t;
+   if(g_Active >= 0)
+      t = "dans la zone F" + IntegerToString(g_Zones[g_Active].force) + ZoneVolumeTags(g_Zones[g_Active]);
+   else
+   {
+      string s = (ArraySize(g_Sup) > 0) ? "S1 " + DoubleToString(price - g_Zones[g_Sup[0]].hi, g_Digits) + " dessous" : "pas de S1";
+      string r = (ArraySize(g_Res) > 0) ? "R1 " + DoubleToString(g_Zones[g_Res[0]].lo - price, g_Digits) + " dessus" : "pas de R1";
+      t = s + ", " + r;
+   }
+   if(g_VPBin > 0 && g_POC > 0)
+   {
+      double near = 2.0 * g_VPBin;
+      for(int i = 0; i < ArraySize(g_LVN); i++)
+         if(MathAbs(price - g_LVN[i]) <= near) return(t + " · dans un LVN");
+      for(int i = 0; i < ArraySize(g_HVN); i++)
+         if(MathAbs(price - g_HVN[i]) <= near) return(t + " · sur un HVN");
+   }
+   return(t);
+}
+
+//! Setups 2 et 3, évalués à la clôture de chaque barre du graphique
+//! Setup 2 : les InpAcceptBars dernières clôtures sont au-delà d'une zone que le prix avait
+//! de l'autre côté dans les 20 barres précédentes : acceptation, entrée au retest.
+//! Setup 3 : le prix est sorti de la zone de valeur puis vient d'y revenir (3 dernières
+//! barres) : retour vers le POC, stop au-delà de l'excursion.
+void ComputeBarSetups(const double &high[], const double &low[], const double &close[], const int idx)
+{
+   g_BarSetup = 0;
+   g_BarSetupText = "";
+   g_BarSetupDir = 0;
+   g_BarSetupStop = 0;
+   g_BarSetupTarget = 0;
+   g_BarSetupMid = 0;
+   if(idx < 25)
+      return;
+   double price = close[idx];
+   double pad   = 0.1 * g_RefATR;
+   double best  = DBL_MAX;
+   for(int k = 0; k < ArraySize(g_Zones); k++)
+   {
+      Zone z = g_Zones[k];
+      if(z.force < InpMinStrength || ZoneDistance(z, price) > 3.0 * g_RefATR)
+         continue;
+      bool allAbove = true, allBelow = true, wasBelow = false, wasAbove = false;
+      for(int j = idx - InpAcceptBars + 1; j <= idx; j++)
+      {
+         if(close[j] <= z.hi) allAbove = false;
+         if(close[j] >= z.lo) allBelow = false;
+      }
+      for(int j = idx - InpAcceptBars; j >= MathMax(0, idx - 20); j--)
+      {
+         if(close[j] < z.lo) wasBelow = true;
+         if(close[j] > z.hi) wasAbove = true;
+      }
+      int dir = (allAbove && wasBelow) ? +1 : ((allBelow && wasAbove) ? -1 : 0);
+      double dist = ZoneDistance(z, price);
+      if(dir == 0 || dist >= best)
+         continue;
+      best = dist;
+      g_BarSetup = 2;
+      g_BarSetupDir = dir;
+      g_BarSetupMid = (z.lo + z.hi) / 2.0;
+      g_BarSetupStop = (dir > 0) ? z.lo - pad : z.hi + pad;
+      g_BarSetupTarget = (dir > 0) ? (ArraySize(g_Res) > 0 ? g_Zones[g_Res[0]].lo : 0)
+                                   : (ArraySize(g_Sup) > 0 ? g_Zones[g_Sup[0]].hi : 0);
+      g_BarSetupText = StringFormat("2 : acceptation %s de %s-%s, entrer au retest",
+                                    (dir > 0 ? "au-dessus" : "au-dessous"), DoubleToString(z.lo, g_Digits),
+                                    DoubleToString(z.hi, g_Digits));
+   }
+   if(g_BarSetup != 0 || g_POC <= 0 || price < g_VAL || price > g_VAH)
+      return;
+   for(int j = idx; j >= MathMax(1, idx - 2); j--)
+   {
+      bool inside  = (close[j] >= g_VAL && close[j] <= g_VAH);
+      bool outside = (close[j - 1] > g_VAH || close[j - 1] < g_VAL);
+      if(!inside || !outside)
+         continue;
+      int side = (close[j - 1] > g_VAH) ? +1 : -1;
+      double ext = (side > 0) ? high[j - 1] : low[j - 1];
+      for(int i = j - 1; i >= MathMax(0, j - InpReentryBars); i--)
+      {
+         if(side > 0 && close[i] > g_VAH) ext = MathMax(ext, high[i]);
+         if(side < 0 && close[i] < g_VAL) ext = MathMin(ext, low[i]);
+      }
+      g_BarSetup = 3;
+      g_BarSetupDir = -side;
+      g_BarSetupMid = (side > 0) ? g_VAH : g_VAL;
+      g_BarSetupStop = (side > 0) ? ext + pad : ext - pad;
+      g_BarSetupTarget = g_POC;
+      g_BarSetupText = StringFormat("3 : retour dans la valeur par %s, objectif POC", (side > 0 ? "le haut" : "le bas"));
+      return;
+   }
+}
+
+//! Setup affiché : 2 ou 3 s'il a été vu à la clôture, sinon 1 (le prix teste une zone affichée).
+//! Setup 1 : le prix est à moins du seuil d'approche d'une zone, arrivé d'un côté ; il reste à
+//! voir le rejet sur l'unité d'exécution (M5) : l'indicateur ne le confirme pas à la place du trader.
+void UpdateSetup(const double price, const double &close[], const int last)
+{
+   g_SetupId = 0; g_SetupText = ""; g_SetupDir = 0; g_SetupStop = 0; g_SetupTarget = 0;
+   double mid = 0;
+   if(g_BarSetup != 0)
+   {
+      g_SetupId = g_BarSetup; g_SetupText = g_BarSetupText; g_SetupDir = g_BarSetupDir;
+      g_SetupStop = g_BarSetupStop; g_SetupTarget = g_BarSetupTarget; mid = g_BarSetupMid;
+   }
+   else
+   {
+      int    k    = g_Active;
+      double near = InpApproachATR * g_RefATR;
+      if(k < 0 && ArraySize(g_Sup) > 0 && price - g_Zones[g_Sup[0]].hi <= near) k = g_Sup[0];
+      if(k < 0 && ArraySize(g_Res) > 0 && g_Zones[g_Res[0]].lo - price <= near) k = g_Res[0];
+      if(k >= 0)
+      {
+         Zone z = g_Zones[k];
+         // Côté d'arrivée : dernière clôture hors de la zone
+         int entry = 0;
+         for(int j = last - 1; j >= MathMax(0, last - 500) && entry == 0; j--)
+            entry = (close[j] > z.hi) ? +1 : (close[j] < z.lo ? -1 : 0);
+         if(entry != 0)
+         {
+            double pad = 0.1 * g_RefATR;
+            string vol = ZoneVolumeTags(z);
+            g_SetupId   = 1;
+            g_SetupDir  = entry;   // arrivé par le haut : test d'un support, achat au rejet
+            g_SetupStop = (entry > 0) ? z.lo - pad : z.hi + pad;
+            g_SetupTarget = (entry > 0) ? (ArraySize(g_Res) > 0 ? g_Zones[g_Res[0]].lo : 0)
+                                        : (ArraySize(g_Sup) > 0 ? g_Zones[g_Sup[0]].hi : 0);
+            g_SetupText = StringFormat("1 : test %s F%d%s, attendre le rejet M5",
+                                       (entry > 0 ? "support" : "résistance"), z.force,
+                                       (vol != "" ? " +" + vol : " (sans nœud de volume)"));
+            mid = (z.lo + z.hi) / 2.0;
+         }
+      }
+   }
+   string key = IntegerToString(g_SetupId) + "|" + DoubleToString(mid, g_Digits);
+   if(g_SetupId > 0 && key != g_SetupKey && InpAlertSetups)
+      SendAlertAt("Setup " + IntegerToString(g_SetupId), mid, g_SetupText);
+   g_SetupKey = key;
 }
 //+------------------------------------------------------------------+

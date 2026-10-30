@@ -19,17 +19,20 @@ ENUMS = {"PERIOD_CURRENT": 0, "PERIOD_M5": 5, "PERIOD_M15": 15, "PERIOD_M30": 30
          "PERIOD_H4": 16388, "PERIOD_D1": 16408, "PERIOD_W1": 32769,
          "DISPLAY_CHART_ONLY": 0, "DISPLAY_PANEL_ONLY": 1, "DISPLAY_BOTH": 2,
          "true": "true", "false": "false"}
-COLORS = {"clrCrimson": 3937500, "clrSeaGreen": 5737262, "clrGoldenrod": 2139610, "clrSlateGray": 9470064}
+COLORS = {"clrCrimson": 3937500, "clrSeaGreen": 5737262, "clrGoldenrod": 2139610, "clrSlateGray": 9470064,
+          "clrSteelBlue": 11829830, "clrDarkOrange": 36095}
 
 PRESETS = {
     # Graphique M15 ou M5, or et paires majeures : les réglages par défaut
     "SRZones_Intraday_M15": {},
     # Scalping M5 : pivots M5, M15, H1, H4 ; ATR M15 ; zones plus serrées
     "SRZones_Scalping_M5": {"InpTF2": "PERIOD_M15", "InpTF3": "PERIOD_H1", "InpTF4": "PERIOD_H4",
-                            "InpATRTimeframe": "PERIOD_M15", "InpMaxDistanceATR": "15"},
+                            "InpATRTimeframe": "PERIOD_M15", "InpMaxDistanceATR": "15", "InpVPDays": "2",
+                            "InpContextTF1": "PERIOD_H1", "InpContextTF2": "PERIOD_M15"},
     # Swing H1 / H4 : pivots H1, H4, D1, W1 ; ATR H4
     "SRZones_Swing_H1": {"InpTF2": "PERIOD_H4", "InpTF3": "PERIOD_D1", "InpTF4": "PERIOD_W1",
-                         "InpATRTimeframe": "PERIOD_H4", "InpLookbackBars": "300", "InpExtendBars": "15"},
+                         "InpATRTimeframe": "PERIOD_H4", "InpLookbackBars": "300", "InpExtendBars": "15",
+                         "InpVPDays": "20", "InpContextTF1": "PERIOD_D1", "InpContextTF2": "PERIOD_H4"},
     # Compte de prop firm : peu de zones, seulement les fortes, alertes sur le mobile
     "SRZones_Prop_Alertes": {"InpZonesPerSide": "2", "InpMinStrength": "40", "InpAlertMinStrength": "70",
                              "InpAlertPopup": "false", "InpAlertPush": "true", "InpShowRoundLevels": "false"},

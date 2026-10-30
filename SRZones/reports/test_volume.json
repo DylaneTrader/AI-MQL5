@@ -1,0 +1,51 @@
+{
+ "marches": [
+  "EURUSD",
+  "GBPUSD",
+  "XAUUSD"
+ ],
+ "taux": {
+  "reel avec nœud": {
+   "rebond": 0.6155617585484997,
+   "n": 14330,
+   "largeur_atr": 0.6130040290611304
+  },
+  "reel sans nœud": {
+   "rebond": 0.6000722543352601,
+   "n": 30448,
+   "largeur_atr": 0.5087538539925325
+  },
+  "temoin avec nœud": {
+   "rebond": 0.6000701016473887,
+   "n": 2853,
+   "largeur_atr": 0.4895829863409239
+  },
+  "temoin sans nœud": {
+   "rebond": 0.6040228751725498,
+   "n": 10142,
+   "largeur_atr": 0.43046278859070963
+  }
+ },
+ "ecarts": {
+  "zone avec nœud - zone sans nœud": {
+   "ecart": 0.01548950421323958,
+   "ic_bas": 0.00598122191827869,
+   "ic_haut": 0.024072637807370376
+  },
+  "zone avec nœud - zone sans nœud, à largeur égale": {
+   "ecart": 0.0029211473581330773,
+   "ic_bas": -0.006440197612911557,
+   "ic_haut": 0.011885234929389662
+  },
+  "zone avec nœud - témoin avec nœud": {
+   "ecart": 0.015491656901110984,
+   "ic_bas": -0.0015970829030390542,
+   "ic_haut": 0.03308926795426975
+  },
+  "témoin avec nœud - témoin sans nœud": {
+   "ecart": -0.003952773525161102,
+   "ic_bas": -0.02152931852521923,
+   "ic_haut": 0.013007613203709287
+  }
+ }
+}
