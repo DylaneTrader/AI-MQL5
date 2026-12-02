@@ -9,6 +9,7 @@
 | `GoldTrendH4Regime/` | EA de suivi de tendance sur l'or en H4 avec filtre de régime (installé dans `MQL5\Experts\Claude\` du terminal Exness), presets, rapports et scripts de recherche |
 | `MarkovSessionXAU/` | EA SMC/ICT + Markov + HMM sur l'or, avec outils de backtest et recherche |
 | `SRZones/` | Indicateur de zones de supports / résistances (installé dans `MQL5\Indicators\SRZones\` des terminaux Exness et FundedNext), étude de tenue des zones |
+| `tiers/` | Fiches d'outils tiers du Marché MQL5 à évaluer (aucun binaire ni source versé) |
 | `docs/` | Documentation de référence (MT5 Exness, PyMT5, article sur les agents de trading IA) |
 
 `MarkovSessionXAU/` est une copie du dépôt Algo Forge cloné dans
