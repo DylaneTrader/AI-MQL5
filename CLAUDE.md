@@ -5,6 +5,7 @@
 | Dossier | Contenu |
 |---|---|
 | `ClaudeSignalEA/` | EA propulsé par l'API Claude (fichier principal `ClaudeSignalEA/ClaudeSignalEA.mq5`) |
+| `ClaudeAI_EA/` | EA Claude + HMM + stochastique + contexte D1/W1 (v5.10, variante v5.00 dans `variantes/`), sources versées telles quelles |
 | `GoldTrendH4Regime/` | EA de suivi de tendance sur l'or en H4 avec filtre de régime (installé dans `MQL5\Experts\Claude\` du terminal Exness), presets, rapports et scripts de recherche |
 | `MarkovSessionXAU/` | EA SMC/ICT + Markov + HMM sur l'or, avec outils de backtest et recherche |
 | `SRZones/` | Indicateur de zones de supports / résistances (installé dans `MQL5\Indicators\SRZones\` des terminaux Exness et FundedNext), étude de tenue des zones |
