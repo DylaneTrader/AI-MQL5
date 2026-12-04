@@ -72,9 +72,26 @@ Les nombres de trades sont identiques à ceux du moteur Python. Rapports dans
   (`InpMaxRiskMinLot` règle la tolérance).
 - Les positions restent ouvertes plusieurs jours : exposées aux gaps du week-end.
 - Le testeur MT5 ne couvre que 2021-2026, faute d'historique intraday Exness plus ancien.
-- **Autres marchés** : un test du même EA, sans aucun réglage refait, sur les 7 paires majeures
-  et le DXY à 0,1 lot est en cours. Premier passage sur Exness 2018-2026 : il perd sur 6 des 8
-  marchés. Le verdict sur 2003-2026 est à venir.
+- **Réservé à l'or.** Appliqué tel quel aux 7 paires majeures et au DXY (voir plus bas), il perd.
+
+### Sur les paires majeures et le DXY : non rentable
+
+Même EA, sans aucun réglage refait, à 0,1 lot fixe, sur Dukascopy H4 de 2003 à 11/2026 (DXY à
+partir de 12/2017 seulement). Frais : spread médian Exness × 2, 2 points de glissement, swap Exness
+actuel. La variante « symétrique » achète en régime haussier et vend en régime baissier, car sur
+une paire de devises acheter n'a pas de sens particulier.
+
+| 7 paires ensemble, 2003 → 2026 | Résultat | Pire creux | Années positives |
+|---|---|---|---|
+| EA tel quel, swap actuel | −20 017 $ | −27 703 $ | 8/24 |
+| Symétrique, swap actuel | −11 318 $ | −18 383 $ | 9/24 |
+| Symétrique, sans swap | −5 927 $ | −15 209 $ | 10/24 |
+| Symétrique, sans swap ni aucun frais | −643 $ | | |
+
+Aucune paire n'est rentable avec les règles de l'EA ; seule GBP/USD est à l'équilibre en version
+symétrique. Même sans aucun frais, le résultat est nul : le suivi de tendance H4 n'a pas d'avantage
+sur les devises sur 23 ans (seule la période 2003-2008 est positive). Le DXY perd dans toutes les
+variantes. Détail par paire et par période : [reports/devises/](reports/devises/).
 
 ## Fichiers
 
@@ -86,9 +103,10 @@ Les nombres de trades sont identiques à ceux du moteur Python. Rapports dans
 | `reports/Rapport_GoldTrendH4Regime.pdf` | Rapport complet : capital, années, fenêtres glissantes, risque, bootstrap, voisins, Monte-Carlo |
 | `reports/figures/` | Figures du rapport, `metrics.json` et la liste des 421 trades |
 | `reports/testeur_mt5/` | Rapports du testeur MT5 |
+| `reports/devises/` | Test sur les 7 paires majeures et le DXY (tableau et journal) |
 | `reports/*.log` | Journaux de l'historique long et de l'étude de régime |
 | `tools/` | Scripts Python de recherche (copie du projet de recherche local ; les données ne sont pas versionnées) |
 
 Scripts principaux : `fetch_dukascopy.py` (historique H1 2003-2026), `swing.py` (moteur),
 `swing_long.py` et `swing_regime.py` (historique long et régime), `report_analysis.py` puis
-`build_report.py` (rapport PDF).
+`build_report.py` (rapport PDF), `fetch_dukascopy_fx.py` et `fx_trend.py` (test sur les devises).
