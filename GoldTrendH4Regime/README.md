@@ -103,8 +103,8 @@ variantes. Détail par paire et par période : [reports/devises/](reports/devise
 | `reports/Rapport_GoldTrendH4Regime.pdf` | Rapport complet : capital, années, fenêtres glissantes, risque, bootstrap, voisins, Monte-Carlo |
 | `reports/figures/` | Figures du rapport, `metrics.json` et la liste des 421 trades |
 | `reports/testeur_mt5/` | Rapports du testeur MT5 |
-| `reports/devises/` | Test sur les 7 paires majeures et le DXY (tableau et journal) |
-| `reports/*.log` | Journaux de l'historique long et de l'étude de régime |
+| `reports/devises/` | Test sur les 7 paires majeures et le DXY (tableau `fx_trend.csv` et journal `fx_trend_dukascopy.txt`) |
+| `reports/*.txt` | Journaux de l'historique long et de l'étude de régime |
 | `tools/` | Scripts Python de recherche (copie du projet de recherche local ; les données ne sont pas versionnées) |
 
 Scripts principaux : `fetch_dukascopy.py` (historique H1 2003-2026), `swing.py` (moteur),
